@@ -1,6 +1,6 @@
 // The Jarvis command center page. The client script uses no template literals so it can live in this string.
 export const APP_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jarvis"><meta name="theme-color" content="#060a11">
 <title>Jarvis</title>
 <link rel="manifest" href="/jarvis/manifest.webmanifest"><link rel="apple-touch-icon" href="/jarvis/apple-touch-icon.png"><link rel="icon" href="/jarvis/icon-192.png">
@@ -132,6 +132,7 @@ body.textmode .say,body.textmode .you{display:block!important}
 .bPsalm .pp{margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,214,140,.22)}.bPsalm .pp b{font-size:12px;color:#ffd68c;letter-spacing:.04em}.bPsalm .pp p{margin:3px 0 0;font-size:14.5px;line-height:1.45;color:#f3e9d6}
 .bOne{margin-top:4px;border-radius:14px;padding:11px 13px;background:linear-gradient(90deg,rgba(255,181,71,.18),rgba(255,122,122,.10));border:1px solid rgba(255,181,71,.45);text-align:left}.bOne small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#ffcf85;font-weight:700;margin-bottom:2px}.bOne b{font-size:16px;color:#fff;font-weight:600}
 @media(max-width:899px){input,select,textarea{font-size:16px!important}}
+@media(max-width:899px){body.typing .nav{display:none!important}body.typing .gauges{display:none}}
 .runRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}.runRow span{font-size:12px;color:var(--mut);margin-right:2px}.runRow button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}.runRow button:disabled{opacity:.5}
 .repAct{display:flex;gap:8px;margin-top:10px}.repAct button{border-radius:12px;padding:9px 16px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}.repAct button.pri{background:#5ad8ff;color:#06121c;border-color:#5ad8ff}.repAct .ok{color:#5cf2b8;font-size:14px;padding:8px 0}
 .rep{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}.rep.fresh{border-color:var(--c)}
@@ -413,6 +414,7 @@ $('bell').onclick=function(){var ios=/iphone|ipad|ipod/i.test(navigator.userAgen
   .then(function(k){if(!k||!k.key){bellMsg('Notifications aren’t set up on the server yet.');throw 0}return swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(k.key)})})
   .then(function(sub){return act('push_subscribe',{sub:sub.toJSON()})}).then(function(){bellOn(true);bellMsg('Notifications on. Sending a test…');return act('push_test',{})})
   .then(function(r){bellMsg(r&&r.ok?'Test sent. You should get a ping.':((r&&r.error)||'Couldn’t send a test.'));loadState()}).catch(function(e){if(e!==0)bellMsg('Couldn’t turn on notifications.')})};
+document.addEventListener('focusin',function(e){if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))document.body.classList.add('typing')});document.addEventListener('focusout',function(){setTimeout(function(){var a=document.activeElement;if(!a||!/INPUT|TEXTAREA/.test(a.tagName))document.body.classList.remove('typing');window.scrollTo(0,0)},60)});
 var NDAY=null;function shiftDay(d,n){var t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
 function loadState(){return api('/jarvis/api/state'+(NDAY?'?day='+NDAY:'')).then(function(st){S=st;renderWork(st.work);renderSchedule(st.schedule);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
 function setStatus(){$('status').textContent='All systems online'}
