@@ -12,6 +12,7 @@ import { randomId } from "./crypto";
 import { PlaidError, getAccounts, getCreditCards, getRecurring, getTransactions } from "./plaid";
 import { APP_HTML } from "./jarvis-ui";
 import { ICON_180, ICON_192, ICON_512 } from "./icons";
+import { CHAKRA_500, CHAKRA_600 } from "./fonts";
 
 export interface JarvisEnv {
   PLAID_KV: KVNamespace;
@@ -640,6 +641,10 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
       ],
     }), { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=86400" } });
   }
+  const font = path === "/jarvis/font-500.woff2" ? CHAKRA_500 : path === "/jarvis/font-600.woff2" ? CHAKRA_600 : "";
+  if (font) {
+    return new Response(Uint8Array.from(atob(font), (c) => c.charCodeAt(0)), { headers: { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=2592000" } });
+  }
   const icon = path === "/jarvis/icon-512.png" ? ICON_512 : path === "/jarvis/icon-192.png" ? ICON_192 : path === "/jarvis/apple-touch-icon.png" ? ICON_180 : "";
   if (icon) {
     const bin = Uint8Array.from(atob(icon), (c) => c.charCodeAt(0));
@@ -713,7 +718,7 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
       headers: {
         ...baseHeaders,
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; media-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; font-src 'self'; media-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
         "Permissions-Policy": "microphone=(self)",
       },
     });

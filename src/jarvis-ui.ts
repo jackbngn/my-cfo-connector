@@ -121,6 +121,45 @@ svg.ch{width:100%;height:auto;display:block}
 .vstat.good b{color:var(--ok)}.vstat.warn b{color:var(--warn)}.vstat.bad b{color:var(--bad)}
 .hb{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;margin:5px 0}.hb .t{height:10px;background:rgba(90,216,255,.10);border-radius:5px;overflow:hidden}.hb .t i{display:block;height:100%;border-radius:5px;background:#5ad8ff}.hb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb b{font-weight:600;font-variant-numeric:tabular-nums}
 body:not(.cc) .say,body:not(.cc) .you{display:none}
+
+/* ===== HUD upgrade ===== */
+@font-face{font-family:"Chakra Petch";src:url("/jarvis/font-500.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Chakra Petch";src:url("/jarvis/font-600.woff2") format("woff2");font-weight:600;font-display:swap}
+:root{--hud:"Chakra Petch",system-ui,sans-serif}
+body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),transparent 65%),radial-gradient(900px 500px at 110% 110%,rgba(139,123,255,.12),transparent 60%),radial-gradient(700px 400px at -10% 90%,rgba(92,242,184,.06),transparent 60%),var(--bg)}
+.top h1{font-family:var(--hud);font-weight:600;letter-spacing:.02em;font-size:21px}
+.vh{font-family:var(--hud);font-size:14px;letter-spacing:.16em;color:var(--ink);display:flex;align-items:center;gap:8px}
+.vh::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--c);transform:rotate(45deg)}
+.card{background:linear-gradient(180deg,rgba(17,26,41,.92),rgba(11,17,28,.92)) padding-box,linear-gradient(155deg,rgba(90,216,255,.40),rgba(139,123,255,.10) 38%,rgba(140,200,255,.06)) border-box;border:1px solid transparent;transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+@media(hover:hover){.card:hover{transform:translateY(-2px);box-shadow:0 18px 40px -22px rgba(0,0,0,.9)}}
+.card h2{font-family:var(--hud);letter-spacing:.12em;font-size:11.5px;color:#9fb6cc}
+.big{font-family:var(--hud);font-weight:600;font-size:30px;letter-spacing:.01em}
+.tiles .card:nth-child(1) .big{color:#8ff0ff}
+.st{font-family:var(--hud);font-size:14px;letter-spacing:.22em}
+.sh b,.ring b,.vstat b,.cardRow b{font-family:var(--hud)}
+/* orb HUD rings */
+.core{position:relative}
+.hudwrap{position:relative;display:grid;place-items:center}
+.hudwrap .orb{position:relative;z-index:1}
+.hudring{position:absolute;inset:-26%;pointer-events:none;opacity:.9}
+.hudring svg{width:100%;height:100%;overflow:visible}
+@media(prefers-reduced-motion:no-preference){.hr1{animation:spin 40s linear infinite;transform-origin:50% 50%}.hr2{animation:spin 18s linear infinite reverse;transform-origin:50% 50%}
+.orb[data-st=listening]~.hudring .hr2,.orb[data-st=thinking]~.hudring .hr2{animation-duration:4s}}
+.orb[data-st=off] .sph{filter:saturate(.6) brightness(.8)}
+.jv.active .hudring{inset:-20%}
+/* gauges */
+.gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%;max-width:640px;margin:6px auto 0}
+.gauge{text-align:center;font-size:11px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+.gauge svg{width:100%;max-width:110px;height:auto;display:block;margin:0 auto 4px}
+.gauge .gv{font-family:var(--hud);font-size:15px;fill:#e9f4ff}.gauge .gs{font-size:8px;fill:#8796ab}
+.stage.answering .gauges{display:none}
+@media(max-width:899px){.gauges{grid-template-columns:repeat(2,minmax(0,1fr));max-width:340px}}
+.dock{background:linear-gradient(rgba(13,20,32,.9),rgba(13,20,32,.9)) padding-box,linear-gradient(90deg,rgba(90,216,255,.35),rgba(139,123,255,.25)) border-box;border:1px solid transparent}
+.nav button.on{background:linear-gradient(180deg,rgba(90,216,255,.18),rgba(90,216,255,.06));color:#bff3ff}
+.hudwrap{margin:30px 0 26px}.jv.active .hudwrap{margin:14px 0}
+@media(max-width:899px){.hudwrap{margin:26px 0 22px}.top form{margin-left:auto}.dock{flex-wrap:wrap}.dock input{flex:1 1 100%}.dock button{flex:1}}
+.gauge svg{text-transform:none}
+@media(min-width:900px){.dock button{flex:none}}
 </style></head><body data-tab="chat">
 <header class="top">
  <div><h1 id="greet">Jarvis</h1><p class="sub" id="status">Connecting…</p></div>
@@ -152,10 +191,10 @@ body:not(.cc) .say,body:not(.cc) .you{display:none}
 <section class="view" data-v="chat" aria-label="Jarvis">
  <div class="jv" id="jv">
   <div class="core">
-   <button class="orb" id="orb" data-st="off" aria-label="Jarvis"><span class="glow"></span><span class="rp"></span><span class="rp b"></span><span class="sph"></span><span class="sw"></span></button>
+   <div class="hudwrap"><button class="orb" id="orb" data-st="off" aria-label="Jarvis"><span class="glow"></span><span class="rp"></span><span class="rp b"></span><span class="sph"></span><span class="sw"></span></button><div class="hudring" aria-hidden="true"><svg viewBox="0 0 200 200"><g class="hr1"><circle cx="100" cy="100" r="96" fill="none" stroke="rgba(90,216,255,.28)" stroke-width=".6" stroke-dasharray="1 4.2"/><path d="M100 4 A96 96 0 0 1 183 52" fill="none" stroke="rgba(90,216,255,.7)" stroke-width="1.2"/><path d="M100 196 A96 96 0 0 1 17 148" fill="none" stroke="rgba(139,123,255,.6)" stroke-width="1.2"/></g><g class="hr2"><circle cx="100" cy="100" r="86" fill="none" stroke="rgba(90,216,255,.16)" stroke-width="3" stroke-dasharray="22 10 4 10"/></g></svg></div></div>
    <div class="st" id="st">Starting</div><div class="hint" id="hint">Waking up…</div><button class="upd" id="updBtn" hidden>Updates <b id="updN"></b></button>
   </div>
-  <div class="stage"><div class="you" id="you" aria-live="polite"></div><div class="say" id="say" aria-live="polite"></div><div class="vis" id="vis"></div></div>
+  <div class="stage" id="stage"><div class="gauges" id="gauges"></div><div class="you" id="you" aria-live="polite"></div><div class="say" id="say" aria-live="polite"></div><div class="vis" id="vis"></div></div>
   <div class="dock"><input id="txt" placeholder="Or type to Jarvis" autocomplete="off" enterkeyhint="send" aria-label="Message Jarvis"><button id="cc" aria-pressed="false" title="Show what Jarvis says as text">CC</button><button id="wake" aria-pressed="false" title="Always on: answer everything without saying Jarvis first">Always on</button><button id="end" title="Stop listening">Mute</button></div>
  </div>
 </section>
@@ -239,7 +278,7 @@ function renderMoney(M){if(!M||M.error){$('status').textContent=M&&M.error?'Bank
   var g=clear($('goals'));var sf=M.goals.starter_fund;var p2=Math.min(1,sf.have/sf.target);g.append(kv('Starter emergency fund',money0(sf.have)+' / '+money0(sf.target)));var gb=el('div','bar');var gi=el('i');gi.style.width=(p2*100)+'%';gi.style.background='#5cf2b8';gb.append(gi);g.append(gb);
   g.append(kv('Cards to pay off in 2027',money0(M.goals.debt_free_2027.owed)));g.append(kv('Next','Asia trip fund, then Datejust'));
   if(M.errors&&M.errors.length)$('status').textContent='Some banks need attention: '+M.errors[0].slice(0,80);}
-function loadMoney(fresh){api('/jarvis/api/money'+(fresh?'?fresh=1':'')).then(function(M){renderMoney(M);setStatus()}).catch(function(){$('status').textContent='Could not load bank data.'})}
+function loadMoney(fresh){api('/jarvis/api/money'+(fresh?'?fresh=1':'')).then(function(M){MNY=M;renderMoney(M);renderGauges();setStatus()}).catch(function(){$('status').textContent='Could not load bank data.'})}
 
 // ---------- State: work, training, tasks ----------
 var S=null;
@@ -267,7 +306,7 @@ function renderTasks(tasks){var open=tasks.filter(function(t){return !t.done});$
   tasks.slice(0,40).forEach(function(t){var it=el('div','it'+(t.done?' done':''));var cb=el('input');cb.type='checkbox';cb.checked=t.done;cb.setAttribute('aria-label','Done: '+t.title);cb.onchange=function(){act(cb.checked?'complete_task':'reopen_task',{id:t.id}).then(loadState)};
     it.append(cb,el('span','t',t.title));if(t.due){var sm=el('small',(!t.done&&t.due<today)?'late':null,dShort(t.due));it.append(sm)}var x=el('button','x','Delete');x.type='button';x.onclick=function(){act('delete_task',{id:t.id}).then(loadState)};it.append(x);box.append(it)});
   if(!tasks.length)box.append(el('p','det','No tasks. Tell Jarvis to add one.'))}
-function loadState(){return api('/jarvis/api/state').then(function(st){S=st;renderWork(st.work);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);setStatus()}).catch(function(){})}
+function loadState(){return api('/jarvis/api/state').then(function(st){S=st;renderWork(st.work);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
 function setStatus(){$('status').textContent='All systems online'}
 $('sfDate').value=new Date().toLocaleDateString('en-CA');
 $('shiftForm').onsubmit=function(e){e.preventDefault();var m=$('sfMsg');var v=[$('sfSales').value,$('sfCard').value,$('sfCash').value].map(parseFloat);if(v.some(function(x){return !(x>=0)})){m.className='msg bad';m.textContent='Fill in sales, card tips and cash tips (0 if none).';return}
@@ -306,6 +345,19 @@ function renderVisuals(list){var box=clear($('vis'));(list||[]).forEach(function
 // captions toggle (off by default: visuals first)
 (function(){var on=false;try{on=localStorage.getItem('jv_cc')==='1'}catch(e){}var b=$('cc');function set(v){document.body.classList.toggle('cc',v);b.setAttribute('aria-pressed',String(v))}set(on);
   b.onclick=function(){on=!on;set(on);try{localStorage.setItem('jv_cc',on?'1':'0')}catch(e){}}})();
+
+// ---------- Today gauges around the core ----------
+var MNY=null;
+function gauge(label,val,goal,fmt,col){var p=goal>0?Math.max(0,Math.min(1,val/goal)):0;var d=el('div','gauge');var s=svgEl('svg',{viewBox:'0 0 100 100',role:'img','aria-label':label+' '+fmt(val)+' of '+fmt(goal)});
+  var R=40,C=2*Math.PI*R;s.append(svgEl('circle',{cx:50,cy:50,r:R,fill:'none',stroke:'rgba(140,200,255,.10)','stroke-width':7}));
+  s.append(svgEl('circle',{cx:50,cy:50,r:R,fill:'none',stroke:col,'stroke-width':7,'stroke-linecap':'round','stroke-dasharray':(C*p).toFixed(1)+' '+C.toFixed(1),transform:'rotate(-90 50 50)'}));
+  var t=svgEl('text',{x:50,y:52,'text-anchor':'middle','class':'gv'});t.textContent=fmt(val);s.append(t);var t2=svgEl('text',{x:50,y:66,'text-anchor':'middle','class':'gs'});t2.textContent='of '+fmt(goal);s.append(t2);
+  d.append(s,document.createTextNode(label));return d}
+function renderGauges(){var g=$('gauges');if(!g)return;g.textContent='';if(!S)return;var T=S.nutrition.totals,G=S.nutrition.goals,W=S.work.week;
+  g.append(gauge('Week tips',W.net,1000,function(v){return '$'+Math.round(v)},W.net>=1000?'#5cf2b8':'#5ad8ff'));
+  g.append(gauge('Calories',T.kcal,G.kcal,function(v){return Math.round(v)},'#8b7bff'));
+  g.append(gauge('Protein',T.protein,G.protein,function(v){return Math.round(v)+'g'},'#5cf2b8'));
+  if(MNY&&MNY.budget){var B=MNY.budget;g.append(gauge('Budget used',B.total_spent,B.total_budget,function(v){return '$'+Math.round(v)},B.total_spent>B.total_budget?'#ff7a7a':'#ffb547'))}}
 
 // ---------- Jarvis voice ----------
 var orb=$('orb'),stEl=$('st'),hint=$('hint'),you=$('you'),say=$('say'),jv=$('jv');
@@ -361,7 +413,7 @@ function flush(){var t=(buf+' '+interim).trim();buf='';interim='';if(!t||busy)re
   if(/^(show |open )?(my )?(updates|briefing|reports?)\\.?$/i.test(t)){openSheet();return}
   ask(t)}
 var askId=0;
-function ask(t){var my=++askId;busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='“'+t+'”';say.textContent='';clear($('vis'));setState('thinking','');
+function ask(t){var my=++askId;busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='“'+t+'”';say.textContent='';clear($('vis'));$('stage').classList.add('answering');setState('thinking','');
   history.push({role:'user',content:t});history=history.slice(-20);
   var full='',pend='',vis=[],started=false,changed=false;sqReset();saying='';
   function flushSentences(final){var m;while((m=pend.match(/^([\\s\\S]*?[.!?])(\\s+|$)/))&&(m[1].length>=28||final||/[.!?]\\s*$/.test(pend)&&m[1].length>=8)){if(!final&&m[2]===''&&pend.length===m[0].length)break;var sent=m[1];pend=pend.slice(m[0].length);startSpeak();sqPush(sent)}if(final&&pend.trim()){startSpeak();sqPush(pend);pend=''}}
@@ -378,7 +430,7 @@ function ask(t){var my=++askId;busy=true;interrupted=false;jv.classList.add('act
       return pump()})}
     return pump()})
   .catch(function(){if(my!==askId)return;if(full){flushSentences(true);finish();return}busy=false;say.textContent='I lost the connection. Say that again?';speak('I lost the connection. Say that again?',after)})}
-function after(){busy=false;if(!active){setState('off','Tap the core to wake me.');return}setState(mode==='standby'?'standby':'listening',mode==='standby'?'Say "Jarvis" when you need me.':'Go ahead.');startRec();armIdle()}
+function after(){busy=false;clearTimeout(window.__gT);window.__gT=setTimeout(function(){if(!busy&&state!=='speaking')$('stage').classList.remove('answering')},20000);if(!active){setState('off','Tap the core to wake me.');return}setState(mode==='standby'?'standby':'listening',mode==='standby'?'Say "Jarvis" when you need me.':'Go ahead.');startRec();armIdle()}
 
 // ---------- Barge-in on speaker: echo-cancelled mic level ----------
 var vad={ctx:null,an:null,buf:null,base:0,n:0,loud:0,t:0};
