@@ -131,6 +131,7 @@ body.textmode .say,body.textmode .you{display:block!important}
 .bPsalm small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#ffd68c;font-weight:700}.bPsalm .pv{margin:6px 0 4px;font-size:16px;line-height:1.45;font-style:italic;color:#fff5e1}.bPsalm .pr{font-size:12px;color:#d8c39b}
 .bPsalm .pp{margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,214,140,.22)}.bPsalm .pp b{font-size:12px;color:#ffd68c;letter-spacing:.04em}.bPsalm .pp p{margin:3px 0 0;font-size:14.5px;line-height:1.45;color:#f3e9d6}
 .bOne{margin-top:4px;border-radius:14px;padding:11px 13px;background:linear-gradient(90deg,rgba(255,181,71,.18),rgba(255,122,122,.10));border:1px solid rgba(255,181,71,.45);text-align:left}.bOne small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#ffcf85;font-weight:700;margin-bottom:2px}.bOne b{font-size:16px;color:#fff;font-weight:600}
+@media(max-width:899px){input,select,textarea{font-size:16px!important}}
 .runRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}.runRow span{font-size:12px;color:var(--mut);margin-right:2px}.runRow button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}.runRow button:disabled{opacity:.5}
 .repAct{display:flex;gap:8px;margin-top:10px}.repAct button{border-radius:12px;padding:9px 16px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}.repAct button.pri{background:#5ad8ff;color:#06121c;border-color:#5ad8ff}.repAct .ok{color:#5cf2b8;font-size:14px;padding:8px 0}
 .rep{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}.rep.fresh{border-color:var(--c)}
@@ -550,7 +551,7 @@ function flush(){var t=(buf+' '+interim).trim();buf='';interim='';if(!t||busy)re
   if(/^(show |open |read )?(me )?(my )?(updates|briefing|morning briefing|reports?)\\.?$/i.test(t)){var rb=findReport(/brief/i.test(t)?'briefing':'');if(rb){presentReport(rb,true);return}}
   ask(t)}
 var askId=0;
-function ask(t){var my=++askId;busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='“'+t+'”';say.textContent='';window.__rep=false;clear($('vis'));$('stage').classList.add('answering');setState('thinking','');
+function ask(t){try{var ae=document.activeElement;if(ae&&ae.blur&&/INPUT|TEXTAREA/.test(ae.tagName))ae.blur()}catch(e){}var my=++askId;busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='“'+t+'”';say.textContent='';window.__rep=false;clear($('vis'));$('stage').classList.add('answering');setState('thinking','');
   history.push({role:'user',content:t});history=history.slice(-20);
   var full='',pend='',vis=[],started=false,changed=false;sqReset();saying='';
   function flushSentences(final){var m;while((m=pend.match(/^([\\s\\S]*?[.!?])(\\s+|$)/))&&(m[1].length>=28||final||/[.!?]\\s*$/.test(pend)&&m[1].length>=8)){if(!final&&m[2]===''&&pend.length===m[0].length)break;var sent=m[1];pend=pend.slice(m[0].length);startSpeak();sqPush(sent)}if(final&&pend.trim()){startSpeak();sqPush(pend);pend=''}}
