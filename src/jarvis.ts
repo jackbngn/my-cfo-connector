@@ -526,6 +526,82 @@ async function chat(env: JarvisEnv, deps: JarvisDeps, history: { role: string; c
   return { text: "That took too many steps. Ask me a simpler way?", changed, visuals };
 }
 
+
+// Streaming turn: sends NDJSON lines {t:"text",d} {t:"visual",v} {t:"done",changed} so the page can speak sentence by sentence.
+function chatStream(env: JarvisEnv, deps: JarvisDeps, history: { role: string; content: string }[]): Response {
+  const enc = new TextEncoder();
+  const { readable, writable } = new TransformStream();
+  const w = writable.getWriter();
+  const send = (o: unknown) => w.write(enc.encode(JSON.stringify(o) + "\n"));
+  (async () => {
+    let changed = false;
+    try {
+      if (!env.ANTHROPIC_API_KEY) { await send({ t: "text", d: "My voice brain isn't set up yet. Add the Anthropic API key to the Worker." }); return; }
+      const msgs: any[] = history.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content }));
+      for (let step = 0; step < 6; step++) {
+        const r = await claude(env, { max_tokens: 500, system: systemPrompt(), tools: TOOLS, messages: msgs, stream: true });
+        if (!r.ok || !r.body) { await send({ t: "text", d: r.status === 401 ? "My API key was rejected." : `I hit a snag (${r.status}). Try again in a moment.` }); return; }
+        const blocks: any[] = [];
+        let stop = "";
+        const reader = r.body.getReader();
+        const dec = new TextDecoder();
+        let buf = "";
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i: number;
+          while ((i = buf.indexOf("\n")) >= 0) {
+            const line = buf.slice(0, i).trim();
+            buf = buf.slice(i + 1);
+            if (!line.startsWith("data:")) continue;
+            let ev: any;
+            try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+            if (ev.type === "content_block_start") {
+              const cb = ev.content_block || {};
+              blocks[ev.index] = cb.type === "tool_use" ? { type: "tool_use", id: cb.id, name: cb.name, json: "" } : { type: "text", text: "" };
+            } else if (ev.type === "content_block_delta") {
+              const b = blocks[ev.index];
+              if (!b) continue;
+              if (ev.delta?.type === "text_delta") { b.text += ev.delta.text; await send({ t: "text", d: ev.delta.text }); }
+              else if (ev.delta?.type === "input_json_delta") b.json += ev.delta.partial_json || "";
+            } else if (ev.type === "message_delta") {
+              stop = ev.delta?.stop_reason || stop;
+            }
+          }
+        }
+        const content = blocks.filter(Boolean).map((b) => {
+          if (b.type === "text") return { type: "text", text: b.text };
+          let input: any = {};
+          try { input = b.json ? JSON.parse(b.json) : {}; } catch {}
+          return { type: "tool_use", id: b.id, name: b.name, input };
+        }).filter((b) => b.type !== "text" || b.text);
+        const uses = content.filter((c: any) => c.type === "tool_use");
+        if (!uses.length || stop !== "tool_use") break;
+        msgs.push({ role: "assistant", content });
+        const results = [];
+        for (const u of uses as any[]) {
+          if (WRITES.has(u.name)) changed = true;
+          if (VISUALS.has(u.name)) {
+            await send({ t: "visual", v: { type: u.name === "show_chart" ? "chart" : "stats", ...u.input } });
+            results.push({ type: "tool_result", tool_use_id: u.id, content: "Shown on screen." });
+            continue;
+          }
+          results.push({ type: "tool_result", tool_use_id: u.id, content: await runTool(env, deps, u.name, u.input) });
+        }
+        msgs.push({ role: "user", content: results });
+        await send({ t: "text", d: " " });
+      }
+    } catch {
+      await send({ t: "text", d: " Something went wrong on my end." }).catch(() => {});
+    } finally {
+      await send({ t: "done", changed }).catch(() => {});
+      await w.close().catch(() => {});
+    }
+  })();
+  return new Response(readable, { headers: { ...baseHeaders, "Content-Type": "application/x-ndjson" } });
+}
+
 // ---------------- routes ----------------
 
 function getCookie(request: Request, name: string): string {
@@ -582,7 +658,7 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
     if (tok) await env.PLAID_KV.delete(`jvs:${tok}`);
     return new Response(null, { status: 303, headers: { ...baseHeaders, Location: "/jarvis", "Set-Cookie": `${COOKIE}=; Path=/jarvis; Max-Age=0; HttpOnly; Secure; SameSite=Strict` } });
   }
-  if (path.startsWith("/jarvis/api/") || path === "/jarvis/chat") {
+  if (path.startsWith("/jarvis/api/") || path === "/jarvis/chat" || path === "/jarvis/chat-stream") {
     if (request.headers.get("x-jarvis") !== "1") return json({ error: "Bad request" }, 400);
     const tok = await session(request, env);
     if (!tok) return json({ error: "signed_out" }, 401);
@@ -616,12 +692,13 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
         }
         return new Response(r.body, { headers: { ...baseHeaders, "Content-Type": "audio/mpeg" } });
       }
-      if (path === "/jarvis/chat") {
+      if (path === "/jarvis/chat" || path === "/jarvis/chat-stream") {
         const hist = (Array.isArray(body?.messages) ? body.messages : []).slice(-20)
           .map((m: any) => ({ role: m?.role === "assistant" ? "assistant" : "user", content: String(m?.content ?? "").slice(0, 2000) }))
           .filter((m: any) => m.content);
         while (hist.length && hist[0].role !== "user") hist.shift();
         if (!hist.length || hist[hist.length - 1].role !== "user") return json({ error: "No message" }, 400);
+        if (path === "/jarvis/chat-stream") return chatStream(env, deps, hist);
         return json(await chat(env, deps, hist));
       }
     } catch (err) {

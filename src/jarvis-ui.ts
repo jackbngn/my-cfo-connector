@@ -156,7 +156,7 @@ body:not(.cc) .say,body:not(.cc) .you{display:none}
    <div class="st" id="st">Starting</div><div class="hint" id="hint">Waking up…</div><button class="upd" id="updBtn" hidden>Updates <b id="updN"></b></button>
   </div>
   <div class="stage"><div class="you" id="you" aria-live="polite"></div><div class="say" id="say" aria-live="polite"></div><div class="vis" id="vis"></div></div>
-  <div class="dock"><input id="txt" placeholder="Or type to Jarvis" autocomplete="off" enterkeyhint="send" aria-label="Message Jarvis"><button id="cc" aria-pressed="false" title="Show what Jarvis says as text">CC</button><button id="wake" aria-pressed="false" title="Only answer after you say Jarvis">Wake</button><button id="end" title="Stop listening">Mute</button></div>
+  <div class="dock"><input id="txt" placeholder="Or type to Jarvis" autocomplete="off" enterkeyhint="send" aria-label="Message Jarvis"><button id="cc" aria-pressed="false" title="Show what Jarvis says as text">CC</button><button id="wake" aria-pressed="false" title="Always on: answer everything without saying Jarvis first">Always on</button><button id="end" title="Stop listening">Mute</button></div>
  </div>
 </section>
 <div class="side R">
@@ -320,14 +320,19 @@ if('speechSynthesis' in window){voice=pickVoice();speechSynthesis.onvoiceschange
 function utter(t){if(!voice&&'speechSynthesis' in window)voice=pickVoice();var u=new SpeechSynthesisUtterance(t);u.lang='en-GB';if(voice)u.voice=voice;u.rate=1.04;u.pitch=0.95;return u}
 var audio=null,elOk=true,ttsNoted=false;
 function ttsNote(m){if(ttsNoted)return;ttsNoted=true;var n=$('status');if(n)n.textContent=m}
-function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}if(audio){try{audio.pause()}catch(e){}audio=null}}
-function speak(text,done){if(elOk){var fin=false;var finish=function(){if(fin)return;fin=true;done&&done()};
-  fetch('/jarvis/api/tts',{method:'POST',headers:{'x-jarvis':'1','content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({text:text})})
-  .then(function(r){if(r.status===404){elOk=false;ttsNote('ElevenLabs key not found on the server, using backup voice.');throw new Error('no tts')}if(!r.ok){return r.json().catch(function(){return {}}).then(function(j){ttsNote('Backup voice: '+((j&&j.error)||('error '+r.status)));throw new Error('tts')})}return r.blob()})
-  .then(function(b){stopSpeak();var url=URL.createObjectURL(b);audio=new Audio(url);audio.onended=function(){URL.revokeObjectURL(url);audio=null;finish()};audio.onerror=function(){finish()};
-    return audio.play().then(function(){voiceOk=true}).catch(function(){pendingSay=text;pendingAudio=audio;hint.textContent='Tap anywhere once to turn on my voice.';finish()})})
-  .catch(function(){speakLocal(text,finish)});return}
-  speakLocal(text,done)}
+function stopSpeak(){sq=[];try{speechSynthesis.cancel()}catch(e){}if(audio){try{audio.pause()}catch(e){}audio=null}}
+function ttsFetch(text){if(!elOk)return Promise.resolve(null);
+  return fetch('/jarvis/api/tts',{method:'POST',headers:{'x-jarvis':'1','content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({text:text})})
+  .then(function(r){if(r.status===404){elOk=false;ttsNote('ElevenLabs key not found on the server, using backup voice.');return null}if(!r.ok){return r.json().catch(function(){return {}}).then(function(j){ttsNote('Backup voice: '+((j&&j.error)||('error '+r.status)));return null})}return r.blob()}).catch(function(){return null})}
+function playItem(it,done){var fin=false;var finish=function(){if(fin)return;fin=true;done&&done()};
+  (it.blobP||Promise.resolve(null)).then(function(b){if(interrupted){finish();return}if(!b){speakLocal(it.text,finish);return}
+    var url=URL.createObjectURL(b);audio=new Audio(url);audio.onended=function(){URL.revokeObjectURL(url);audio=null;finish()};audio.onerror=function(){finish()};
+    audio.play().then(function(){voiceOk=true}).catch(function(){pendingSay=it.text;pendingAudio=audio;hint.textContent='Tap anywhere once to turn on my voice.';finish()})})}
+var sq=[],sqBusy=false,sqDone=false,sqCb=null;
+function sqReset(){sq=[];sqBusy=false;sqDone=false;sqCb=null}
+function sqPush(text){text=text.trim();if(!text)return;sq.push({text:text,blobP:ttsFetch(text)});sqPump()}
+function sqPump(){if(sqBusy)return;if(!sq.length){if(sqDone&&sqCb){var c=sqCb;sqCb=null;c()}return}sqBusy=true;var it=sq.shift();playItem(it,function(){sqBusy=false;if(interrupted){sq=[];return}sqPump()})}
+function speak(text,done){sqReset();sqDone=true;sqCb=done;sqPush(text);if(!text.trim()){var c=sqCb;sqCb=null;c&&c()}}
 function speakLocal(text,done){if(!('speechSynthesis' in window)){done&&done();return}
   speechSynthesis.cancel();var u=utter(text),fin=false,started=false;var finish=function(){if(fin)return;fin=true;done&&done()};
   u.onstart=function(){started=true;voiceOk=true};u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);
@@ -337,7 +342,8 @@ document.addEventListener('pointerdown',function(e){if(state==='speaking'&&voice
 function isEcho(h){if(!saying)return false;var said=' '+saying.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\\s+/g,' ')+' ';var w=h.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\\s+/).filter(function(x){return x.length>1});var fresh=w.filter(function(x){return said.indexOf(' '+x+' ')<0});return fresh.length<2}
 function stopRec(){paused=true;try{rec&&rec.abort()}catch(e){}}
 function startRec(){if(!active||!rec)return;paused=false;try{rec.start()}catch(e){}}
-function armIdle(){clearTimeout(idleT);if(mode==='chat')idleT=setTimeout(function(){if(active&&!busy&&state==='listening'){mode='standby';setState('standby','Say "Jarvis" when you need me.')}},60000)}
+function alwaysOn(){return $('wake').getAttribute('aria-pressed')==='true'}
+function armIdle(){clearTimeout(idleT);if(mode==='chat')idleT=setTimeout(function(){if(active&&!busy&&state==='listening'){mode='standby';setState('standby','Say "Jarvis" when you need me.')}},alwaysOn()?60000:8000)}
 function build(){rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang='en-US';
   rec.onstart=function(){if(!busy&&state!=='speaking')setState(mode==='standby'?'standby':'listening',mode==='standby'?'Say "Jarvis" when you need me.':'Go ahead, I\\'m listening.')};
   rec.onresult=function(ev){var fin2='',int2='';for(var i=ev.resultIndex;i<ev.results.length;i++){var r=ev.results[i];if(r.isFinal)fin2+=' '+r[0].transcript;else int2+=r[0].transcript}
@@ -354,11 +360,24 @@ function flush(){var t=(buf+' '+interim).trim();buf='';interim='';if(!t||busy)re
   if(/^(stop listening|goodbye|bye jarvis|that's all|thats all|go to sleep)\\.?$/i.test(t)){end('Talk soon.');return}
   if(/^(show |open )?(my )?(updates|briefing|reports?)\\.?$/i.test(t)){openSheet();return}
   ask(t)}
-function ask(t){busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='\\u201c'+t+'\\u201d';say.textContent='';clear($('vis'));setState('thinking','');
+var askId=0;
+function ask(t){var my=++askId;busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='“'+t+'”';say.textContent='';clear($('vis'));setState('thinking','');
   history.push({role:'user',content:t});history=history.slice(-20);
-  api('/jarvis/chat',{body:{messages:history}}).then(function(j){var a=String((j&&j.text)||'Sorry, I lost that one.');history.push({role:'assistant',content:a});try{sessionStorage.setItem('jv_hist',JSON.stringify(history))}catch(e){}
-    say.textContent=a;renderVisuals(j&&j.visuals);if(j&&j.changed)loadState();saying=a;setState('speaking','Say "Jarvis" or tap to cut in.');startRec();speak(a,function(){saying='';if(interrupted){interrupted=false;return}after()})})
-  .catch(function(){say.textContent='I lost the connection. Say that again?';after()})}
+  var full='',pend='',vis=[],started=false,changed=false;sqReset();saying='';
+  function flushSentences(final){var m;while((m=pend.match(/^([\\s\\S]*?[.!?])(\\s+|$)/))&&(m[1].length>=28||final||/[.!?]\\s*$/.test(pend)&&m[1].length>=8)){if(!final&&m[2]===''&&pend.length===m[0].length)break;var sent=m[1];pend=pend.slice(m[0].length);startSpeak();sqPush(sent)}if(final&&pend.trim()){startSpeak();sqPush(pend);pend=''}}
+  function startSpeak(){if(started)return;started=true;setState('speaking','Say "Jarvis" or tap to cut in.');startRec()}
+  function finish(){if(my!==askId)return;busy=false;var a=full.trim()||'Done.';history.push({role:'assistant',content:a});try{sessionStorage.setItem('jv_hist',JSON.stringify(history))}catch(e){}
+    if(changed)loadState();if(!started&&!full.trim()){startSpeak();sqPush('Done.')}sqDone=true;sqCb=function(){saying='';if(interrupted){interrupted=false;return}after()};sqPump()}
+  fetch('/jarvis/chat-stream',{method:'POST',headers:{'x-jarvis':'1','content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({messages:history})})
+  .then(function(r){if(r.status===401){location.reload();throw new Error('signed out')}if(!r.ok||!r.body)throw new Error('stream');var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
+    function pump(){return rd.read().then(function(x){if(my!==askId){try{rd.cancel()}catch(e){}return}if(x.done){flushSentences(true);finish();return}buf+=dec.decode(x.value,{stream:true});var i;
+      while((i=buf.indexOf('\\n'))>=0){var line=buf.slice(0,i);buf=buf.slice(i+1);if(!line.trim())continue;var ev;try{ev=JSON.parse(line)}catch(e){continue}
+        if(ev.t==='text'){if(interrupted)continue;full+=ev.d;pend+=ev.d;saying=full;say.textContent=full;flushSentences(false)}
+        else if(ev.t==='visual'){vis.push(ev.v);renderVisuals(vis)}
+        else if(ev.t==='done'){changed=!!ev.changed}}
+      return pump()})}
+    return pump()})
+  .catch(function(){if(my!==askId)return;if(full){flushSentences(true);finish();return}busy=false;say.textContent='I lost the connection. Say that again?';speak('I lost the connection. Say that again?',after)})}
 function after(){busy=false;if(!active){setState('off','Tap the core to wake me.');return}setState(mode==='standby'?'standby':'listening',mode==='standby'?'Say "Jarvis" when you need me.':'Go ahead.');startRec();armIdle()}
 
 // ---------- Barge-in on speaker: echo-cancelled mic level ----------
@@ -374,14 +393,15 @@ function vadTick(){if(!vad.an)return;if(vad.ctx.state==='suspended'){try{vad.ctx
   var th=Math.max(vad.base*2.2,0.035);if(l>th){vad.loud++}else{vad.loud=Math.max(0,vad.loud-1)}
   if(vad.loud>=5){vad.loud=0;interrupted=true;stopSpeak();busy=false;saying='';setState('listening','Go ahead.')}}
 function begin(){if(!SR){setState('off','Voice needs Safari on iPhone or Chrome on your Mac. You can still type below.');return}
-  active=true;mode=$('wake').getAttribute('aria-pressed')==='true'?'standby':'chat';if(!rec)build();
+  active=true;mode=alwaysOn()?'chat':'standby';if(!rec)build();
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){wakeLock=w}).catch(function(){})}catch(e){}
   startRec();armIdle();vadStart()}
 function end(msg){active=false;clearTimeout(idleT);clearTimeout(silT);stopRec();try{wakeLock&&wakeLock.release()}catch(e){}
   if(msg){setState('speaking','');speak(msg,function(){setState('off','Tap the core to wake me.')})}else{stopSpeak();setState('off','Tap the core to wake me.')}}
 orb.addEventListener('click',function(){if(!active){begin();return}if(state==='speaking'){stopSpeak();after();return}if(state==='standby'){mode='chat';setState('listening','Go ahead.');armIdle()}});
 $('end').addEventListener('click',function(){if(active){end('');this.textContent='Unmute'}else{begin();this.textContent='Mute'}});
-$('wake').addEventListener('click',function(){var on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',String(on));mode=on?'standby':'chat';if(active)setState(on?'standby':'listening',on?'Say "Jarvis" when you need me.':'Go ahead.')});
+(function(){var on=false;try{on=localStorage.getItem('jv_always')==='1'}catch(e){}$('wake').setAttribute('aria-pressed',String(on))})();
+$('wake').addEventListener('click',function(){var on=!alwaysOn();this.setAttribute('aria-pressed',String(on));try{localStorage.setItem('jv_always',on?'1':'0')}catch(e){}mode=on?'chat':'standby';if(active){setState(on?'listening':'standby',on?'Go ahead.':'Say "Jarvis" when you need me.');armIdle()}});
 $('txt').addEventListener('keydown',function(e){if(e.key==='Enter'){var t=this.value.trim();if(!t||busy)return;this.value='';mode='chat';ask(t)}});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){if(active&&!busy&&state!=='speaking')startRec();loadState()}});
 
