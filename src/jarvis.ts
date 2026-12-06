@@ -464,6 +464,11 @@ const TOOLS = [
   { name: "food_lookup", description: "USDA nutrition per 100 g for a food.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
   { name: "log_shift", description: "Log a serving shift: date, total sales, card tips, cash tips. Returns take-home after the 6% tip-out.", input_schema: { type: "object", properties: { date: dateP, sales: { type: "number" }, card_tips: { type: "number" }, cash_tips: { type: "number" } }, required: ["sales", "card_tips", "cash_tips"] } },
 ];
+TOOLS.push(
+  { name: "show_chart", description: "Show Jack a chart on screen next to your spoken answer. Use it whenever numbers compare or change over time (spending by day or category, tips per shift, weight trend, budget vs spent, card balances). Keep the spoken answer short; the chart carries the detail.", input_schema: { type: "object", properties: { title: { type: "string" }, kind: { type: "string", enum: ["bar", "line", "hbar"] }, labels: { type: "array", items: { type: "string" }, maxItems: 31 }, values: { type: "array", items: { type: "number" }, maxItems: 31 }, unit: { type: "string", description: "$, lbs, cal, %, or blank" }, target: { type: "number", description: "optional goal line" } }, required: ["title", "kind", "labels", "values"] } } as any,
+  { name: "show_stats", description: "Show 2-6 key numbers as tiles on screen (e.g. Safe to spend $138, Week tips $1,162). Use for quick status answers.", input_schema: { type: "object", properties: { title: { type: "string" }, stats: { type: "array", maxItems: 6, items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" }, note: { type: "string" }, tone: { type: "string", enum: ["good", "warn", "bad", ""] } }, required: ["label", "value"] } } }, required: ["stats"] } } as any,
+);
+const VISUALS = new Set(["show_chart", "show_stats"]);
 const WRITES = new Set(["add_task", "complete_task", "log_weight", "log_meal", "log_saved_meal", "delete_meal", "log_shift"]);
 
 async function runTool(env: JarvisEnv, deps: JarvisDeps, name: string, input: any): Promise<string> {
@@ -488,31 +493,37 @@ function systemPrompt() {
 Everything you say is spoken aloud: 1-3 short, natural sentences. No markdown, lists, emoji or URLs. Say amounts like "about 140 dollars". Be warm, sharp and a little witty. If he wants detail, give the 2-3 most useful facts and offer more.
 About Jack: server at Din Tai Fung Costa Mesa since 2019; paid every other Friday; tips out 6% of sales; weekly take-home tips goal 1,000 dollars. Goals: land a full-time tech sales job in 2027, lean bulk at the gym (about 2,600 calories and 170 g protein a day), pay off all credit cards in 2027, be better than last year.
 Money is READ-ONLY: never claim to pay, move money or change an account. Budget per month: groceries 400, eating out 50 (no DoorDash), shopping 200, pet 150, subscriptions 90, gas and car 120, health and gym 150. Debt plan: pay one card's full statement at a time by APR: Amex first, then Prime Visa, then Chase 3108; Citi Simplicity is 0% until November 2027, so it goes last. Savings goals in order: 1,000 dollar starter fund, cards paid off, 3-5k for the Asia trip in June, a Rolex Datejust later.
-Use tools for any number; never guess. You can add and complete tasks, log weight, food and shifts. Before logging a shift or food, make sure you have the numbers; if something is missing, ask one short question. After logging, confirm in one sentence with the key number. Bank data can lag a day.`;
+Use tools for any number; never guess. Jack prefers visuals over text: whenever your answer has any numbers (money, tips, weight, food, tasks, dates), also call show_stats or show_chart so he sees it on screen, and keep the spoken part to one or two sentences. You can add and complete tasks, log weight, food and shifts. Before logging a shift or food, make sure you have the numbers; if something is missing, ask one short question. After logging, confirm in one sentence with the key number. Bank data can lag a day.`;
 }
 
 async function chat(env: JarvisEnv, deps: JarvisDeps, history: { role: string; content: string }[]) {
   if (!env.ANTHROPIC_API_KEY) return { text: "My voice brain isn't set up yet. Add the Anthropic API key to the Worker and I'll be ready.", changed: false };
   const msgs: any[] = history.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content }));
   let changed = false;
+  const visuals: any[] = [];
   for (let step = 0; step < 6; step++) {
     const r = await claude(env, { max_tokens: 500, system: systemPrompt(), tools: TOOLS, messages: msgs });
-    if (!r.ok) return { text: r.status === 401 ? "My API key was rejected. Check the key on the Worker." : `I hit a snag (${r.status}). Try again in a moment.`, changed };
+    if (!r.ok) return { text: r.status === 401 ? "My API key was rejected. Check the key on the Worker." : `I hit a snag (${r.status}). Try again in a moment.`, changed, visuals };
     const j: any = await r.json();
     const content = j.content || [];
     const uses = content.filter((c: any) => c.type === "tool_use");
     if (!uses.length || j.stop_reason !== "tool_use") {
-      return { text: content.filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").trim() || "Done.", changed };
+      return { text: content.filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").trim() || "Done.", changed, visuals };
     }
     msgs.push({ role: "assistant", content });
     const results = [];
     for (const u of uses) {
       if (WRITES.has(u.name)) changed = true;
+      if (VISUALS.has(u.name)) {
+        if (visuals.length < 4) visuals.push({ type: u.name === "show_chart" ? "chart" : "stats", ...JSON.parse(JSON.stringify(u.input || {}).slice(0, 6000)) });
+        results.push({ type: "tool_result", tool_use_id: u.id, content: "Shown on screen." });
+        continue;
+      }
       results.push({ type: "tool_result", tool_use_id: u.id, content: await runTool(env, deps, u.name, u.input) });
     }
     msgs.push({ role: "user", content: results });
   }
-  return { text: "That took too many steps. Ask me a simpler way?", changed };
+  return { text: "That took too many steps. Ask me a simpler way?", changed, visuals };
 }
 
 // ---------------- routes ----------------

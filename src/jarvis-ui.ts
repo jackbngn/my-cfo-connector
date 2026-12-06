@@ -115,6 +115,12 @@ svg.ch{width:100%;height:auto;display:block}
 .rep h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.rep h3 small{color:var(--mut);font-weight:400;font-size:12px}
 .rep p{margin:4px 0;font-size:14px;color:#c9dcea}.rep ul{margin:4px 0;padding-left:18px;font-size:14px;color:#c9dcea}.rep li{margin:2px 0}.rep strong{color:#fff}.rep h4{margin:8px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--c)}
 [hidden]{display:none!important}
+.vis{width:100%;max-width:640px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.vis .card h2{margin-bottom:6px}.vstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.vstat{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.vstat small{display:block;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}.vstat b{display:block;font-size:20px;font-variant-numeric:tabular-nums;margin-top:2px}.vstat span{font-size:12px;color:var(--mut)}
+.vstat.good b{color:var(--ok)}.vstat.warn b{color:var(--warn)}.vstat.bad b{color:var(--bad)}
+.hb{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;margin:5px 0}.hb .t{height:10px;background:rgba(90,216,255,.10);border-radius:5px;overflow:hidden}.hb .t i{display:block;height:100%;border-radius:5px;background:#5ad8ff}.hb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb b{font-weight:600;font-variant-numeric:tabular-nums}
+body:not(.cc) .say,body:not(.cc) .you{display:none}
 </style></head><body data-tab="chat">
 <header class="top">
  <div><h1 id="greet">Jarvis</h1><p class="sub" id="status">Connecting…</p></div>
@@ -149,8 +155,8 @@ svg.ch{width:100%;height:auto;display:block}
    <button class="orb" id="orb" data-st="off" aria-label="Jarvis"><span class="glow"></span><span class="rp"></span><span class="rp b"></span><span class="sph"></span><span class="sw"></span></button>
    <div class="st" id="st">Starting</div><div class="hint" id="hint">Waking up…</div><button class="upd" id="updBtn" hidden>Updates <b id="updN"></b></button>
   </div>
-  <div class="stage"><div class="you" id="you" aria-live="polite"></div><div class="say" id="say" aria-live="polite"></div></div>
-  <div class="dock"><input id="txt" placeholder="Or type to Jarvis" autocomplete="off" enterkeyhint="send" aria-label="Message Jarvis"><button id="wake" aria-pressed="false" title="Only answer after you say Jarvis">Wake</button><button id="end" title="Stop listening">Mute</button></div>
+  <div class="stage"><div class="you" id="you" aria-live="polite"></div><div class="say" id="say" aria-live="polite"></div><div class="vis" id="vis"></div></div>
+  <div class="dock"><input id="txt" placeholder="Or type to Jarvis" autocomplete="off" enterkeyhint="send" aria-label="Message Jarvis"><button id="cc" aria-pressed="false" title="Show what Jarvis says as text">CC</button><button id="wake" aria-pressed="false" title="Only answer after you say Jarvis">Wake</button><button id="end" title="Stop listening">Mute</button></div>
  </div>
 </section>
 <div class="side R">
@@ -284,6 +290,23 @@ function renderReports(list){var feed=clear($('feed'));var fresh=0;(list||[]).fo
 function openSheet(){$('sheet').hidden=false;var top=(S&&S.reports&&S.reports[0])?S.reports[0].at:'';if(top){seenAt=top;try{localStorage.setItem('jv_seen',top)}catch(e){}}setTimeout(function(){$('updN').textContent=String((S&&S.reports||[]).length)},50)}
 $('updBtn').onclick=openSheet;$('sheetX').onclick=function(){$('sheet').hidden=true;renderReports(S&&S.reports)};$('sheet').addEventListener('click',function(e){if(e.target.id==='sheet'){$('sheet').hidden=true;renderReports(S&&S.reports)}});
 
+// ---------- Visual answers (charts and stat tiles from Jarvis) ----------
+function fmtU(v,u){u=u||'';if(u==='$')return money0(v);if(u==='%')return Math.round(v*10)/10+'%';return (Math.round(v*10)/10)+(u?' '+u:'')}
+function renderVisuals(list){var box=clear($('vis'));(list||[]).forEach(function(v){var c=el('div','card');if(v.title)c.append(el('h2',null,v.title));
+  if(v.type==='stats'){var g=el('div','vstats');(v.stats||[]).forEach(function(st){var d=el('div','vstat'+(st.tone?' '+st.tone:''));d.append(el('small',null,st.label),el('b',null,st.value));if(st.note)d.append(el('span',null,st.note));g.append(d)});c.append(g)}
+  else{var L=(v.labels||[]).map(String),V=(v.values||[]).map(Number);var u=v.unit||'';
+    if(v.kind==='hbar'){var mx=Math.max.apply(null,V.concat([v.target||0,1]));L.forEach(function(l,i){var r=el('div','hb');var t=el('div','t');var ii=el('i');ii.style.width=Math.max(1,V[i]/mx*100)+'%';t.append(ii);r.append(el('span',null,l),t,el('b',null,fmtU(V[i],u)));c.append(r)})}
+    else if(v.kind==='line'&&V.length>1){var W=320,H=110,mn=Math.min.apply(null,V),mx2=Math.max.apply(null,V);if(mx2===mn){mx2+=1;mn-=1}var s=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+16),'class':'ch',role:'img','aria-label':v.title||'chart'});
+      var pts=V.map(function(x,i){return [i*(W-20)/(V.length-1)+10,H-((x-mn)/(mx2-mn))*(H-12)-2]});s.append(svgEl('polyline',{points:pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' '),fill:'none',stroke:'#5ad8ff','stroke-width':2,'stroke-linejoin':'round'}));
+      pts.forEach(function(p,i){var cc=svgEl('circle',{cx:p[0],cy:p[1],r:3,fill:'#5ad8ff'});var t=svgEl('title',{});t.textContent=L[i]+': '+fmtU(V[i],u);cc.append(t);s.append(cc)});
+      var a=svgEl('text',{x:10,y:H+13,'font-size':9,fill:'#8796ab'});a.textContent=L[0];var b=svgEl('text',{x:W-10,y:H+13,'font-size':9,fill:'#8796ab','text-anchor':'end'});b.textContent=L[L.length-1];s.append(a,b);c.append(s)}
+    else{bars(c,V,L.map(function(l){return l.length>6?l.slice(0,6):l}),{values:V.length<=12,every:V.length>12?Math.ceil(V.length/8):0,label:v.title,color:function(x,avg){return v.target?(x>v.target?'#ffb547':'#5ad8ff'):(x>=avg?'#5ad8ff':'rgba(90,216,255,.45)')}})}}
+  box.append(c)})}
+
+// captions toggle (off by default: visuals first)
+(function(){var on=false;try{on=localStorage.getItem('jv_cc')==='1'}catch(e){}var b=$('cc');function set(v){document.body.classList.toggle('cc',v);b.setAttribute('aria-pressed',String(v))}set(on);
+  b.onclick=function(){on=!on;set(on);try{localStorage.setItem('jv_cc',on?'1':'0')}catch(e){}}})();
+
 // ---------- Jarvis voice ----------
 var orb=$('orb'),stEl=$('st'),hint=$('hint'),you=$('you'),say=$('say'),jv=$('jv');
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -330,10 +353,10 @@ function flush(){var t=(buf+' '+interim).trim();buf='';interim='';if(!t||busy)re
   if(/^(stop listening|goodbye|bye jarvis|that's all|thats all|go to sleep)\\.?$/i.test(t)){end('Talk soon.');return}
   if(/^(show |open )?(my )?(updates|briefing|reports?)\\.?$/i.test(t)){openSheet();return}
   ask(t)}
-function ask(t){busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='\\u201c'+t+'\\u201d';say.textContent='';setState('thinking','');
+function ask(t){busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='\\u201c'+t+'\\u201d';say.textContent='';clear($('vis'));setState('thinking','');
   history.push({role:'user',content:t});history=history.slice(-20);
   api('/jarvis/chat',{body:{messages:history}}).then(function(j){var a=String((j&&j.text)||'Sorry, I lost that one.');history.push({role:'assistant',content:a});try{sessionStorage.setItem('jv_hist',JSON.stringify(history))}catch(e){}
-    say.textContent=a;if(j&&j.changed)loadState();saying=a;setState('speaking','Talk or tap anywhere to cut in.');startRec();speak(a,function(){saying='';if(interrupted){interrupted=false;return}after()})})
+    say.textContent=a;renderVisuals(j&&j.visuals);if(j&&j.changed)loadState();saying=a;setState('speaking','Talk or tap anywhere to cut in.');startRec();speak(a,function(){saying='';if(interrupted){interrupted=false;return}after()})})
   .catch(function(){say.textContent='I lost the connection. Say that again?';after()})}
 function after(){busy=false;if(!active){setState('off','Tap the core to wake me.');return}setState(mode==='standby'?'standby':'listening',mode==='standby'?'Say "Jarvis" when you need me.':'Go ahead.');startRec();armIdle()}
 
