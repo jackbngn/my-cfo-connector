@@ -187,6 +187,9 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
 @media(max-width:899px){.work1 .big{font-size:24px}.work1 .w2{gap:12px}.work1 .w2>div+div{padding-left:12px}.work1 .w2 h2 small{display:none}}
 .tipsub{font-size:12.5px;color:#b9b0ff;margin-top:2px;font-variant-numeric:tabular-nums}
 .card.wide{grid-column:1/-1}
+.budget1 #budList{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.tapch .hit{cursor:pointer}.tapread{min-height:1.3em;color:#c9dcea}
+.dayNav{display:flex;align-items:center;gap:8px;margin:-2px 0 10px}.dayNav button{min-width:36px;padding:6px 10px}.dayNav b{flex:1;text-align:center;font-family:var(--hud);font-weight:600;letter-spacing:.04em}.dayNav .today{font-size:12px}
 .debt1 #cards{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .dRow{padding:9px 0;border-bottom:1px solid var(--line)}.dRow:last-child{border:0}
 .dTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}.dTop b{font-family:var(--hud);font-weight:600;font-variant-numeric:tabular-nums}
@@ -204,12 +207,11 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
  <section class="view" data-v="money" aria-label="Money"><div class="vh">Money</div>
   <div class="tiles">
    <div class="card"><h2>Safe to spend <small id="safeSub"></small></h2><div class="big" id="safeAmt">—</div><div class="det" id="safeInfo"></div></div>
-   <div class="card"><h2>Budget left <small id="budSub"></small></h2><div class="big" id="budLeft">—</div><div class="det" id="budInfo"></div></div>
-   <div class="card wide"><h2>Cash</h2><div class="big" id="cashAmt">—</div><div class="det" id="cashList"></div></div>
+   <div class="card"><h2>Cash</h2><div class="big" id="cashAmt">—</div><div class="det" id="cashList"></div></div>
   </div>
   <div class="grid">
    <div class="card debt1"><h2>Card debt <small>pay in this order</small></h2><div class="big" id="debtAmt">—</div><div class="det" id="debtInfo"></div><div id="cards" class="mut">Loading…</div></div>
-   <div class="card"><h2>Budget by category</h2><div id="budList" class="mut">Loading…</div></div>
+   <div class="card budget1"><h2>Budget left <small id="budSub"></small></h2><div class="big" id="budLeft">—</div><div class="det" id="budInfo"></div><div id="budList" class="mut">Loading…</div></div>
    <div class="card"><h2>Daily spending <small>30 days</small></h2><div id="trend" class="mut">Loading…</div></div>
    <div class="card"><h2>Goals</h2><div id="goals" class="mut">Loading…</div></div>
   </div>
@@ -249,7 +251,8 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
    <div class="card"><h2>Weight <small id="wtSub"></small></h2>
     <form id="wtForm" class="row"><input id="wtIn" type="number" step="0.1" inputmode="decimal" placeholder="Today's weight (lbs)" aria-label="Weight in pounds"><button class="pri">Log</button></form>
     <div id="wtChart" style="margin-top:8px"></div></div>
-   <div class="card"><h2>Fuel today <small id="nutSub"></small></h2>
+   <div class="card"><h2><span id="nutTitle">Fuel today</span> <small id="nutSub"></small></h2>
+    <div class="dayNav"><button type="button" id="dPrev" aria-label="Previous day">‹</button><b id="dLbl">Today</b><button type="button" id="dNext" aria-label="Next day">›</button><button type="button" class="today" id="dToday" hidden>Today</button></div>
     <div class="rings" id="rings"></div>
     <form id="foodForm" class="row"><input id="foodIn" placeholder="What did you eat? e.g. 300g rice, 8oz beef" autocomplete="off" aria-label="Food"><button class="pri">Log</button></form>
     <p class="msg" id="foodMsg" aria-live="polite"></p>
@@ -289,12 +292,15 @@ var navBtns=document.querySelectorAll('.nav button');navBtns.forEach(function(b)
 function tick(){var d=new Date();$('clock').textContent=d.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});var h=d.getHours();$('greet').textContent=(h<5?'Up late':h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', Jack'}tick();setInterval(tick,15000);
 
 // ---------- Money ----------
-function bars(box,vals,labels,opts){opts=opts||{};var W=320,H=110,n=vals.length,bw=W/n,mx=Math.max.apply(null,vals.concat([1]));var s=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+16),'class':'ch',role:'img','aria-label':opts.label||'chart'});
-  var avg=vals.reduce(function(a,b){return a+b},0)/(n||1);
-  vals.forEach(function(v,i){var h=Math.max(v>0?2:0,(v/mx)*(H-14));var r=svgEl('rect',{x:i*bw+bw*.16,y:H-h,width:bw*.68,height:h,rx:3,fill:opts.color?opts.color(v,avg):'#5ad8ff'});var t=svgEl('title',{});t.textContent=labels[i]+': '+money(v);r.append(t);s.append(r);
+function bars(box,vals,labels,opts){opts=opts||{};var fmt=opts.fmt||money0,full=opts.full||opts.fmt||money;var W=320,H=110,n=vals.length,bw=W/n,mx=Math.max.apply(null,vals.concat([1]));var s=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+16),'class':'ch tapch',role:'img','aria-label':opts.label||'chart'});
+  var avg=vals.reduce(function(a,b){return a+b},0)/(n||1);var top=vals.map(function(v,i){return [v,i]}).filter(function(x){return x[0]>0}).sort(function(a,b){return b[0]-a[0]}).slice(0,opts.top||0).map(function(x){return x[1]});
+  var rd=el('p','det tapread',opts.hint||'Tap a bar to see the exact number');var rects=[];
+  if(opts.avgLine&&avg>0){var ay=H-(avg/mx)*(H-14);s.append(svgEl('line',{x1:0,x2:W,y1:ay,y2:ay,stroke:'rgba(255,255,255,.35)','stroke-dasharray':'3 3','stroke-width':1}));var at=svgEl('text',{x:2,y:ay-3,'text-anchor':'start','font-size':9,fill:'#c9dcea'});at.textContent='avg '+fmt(avg);s.append(at)}
+  vals.forEach(function(v,i){var h=Math.max(v>0?2:0,(v/mx)*(H-14));var r=svgEl('rect',{x:i*bw+bw*.16,y:H-h,width:bw*.68,height:h,rx:3,fill:opts.color?opts.color(v,avg):'#5ad8ff'});var t=svgEl('title',{});t.textContent=labels[i]+': '+full(v);r.append(t);s.append(r);rects.push(r);
     if(opts.every&&i%opts.every===0||(!opts.every)){var l=svgEl('text',{x:i*bw+bw/2,y:H+12,'text-anchor':'middle','font-size':8.5,fill:'#8796ab'});l.textContent=labels[i];s.append(l)}
-    if(opts.values&&v>0){var tv=svgEl('text',{x:i*bw+bw/2,y:H-h-3,'text-anchor':'middle','font-size':8.5,fill:'#c9dcea'});tv.textContent='$'+Math.round(v);s.append(tv)}});
-  box.append(s)}
+    if((opts.values||top.indexOf(i)>=0)&&v>0){var tv=svgEl('text',{x:i*bw+bw/2,y:Math.max(9,H-h-3),'text-anchor':'middle','font-size':8.5,fill:'#e6f2fb','font-weight':600});tv.textContent=fmt(v);s.append(tv)}
+    var hit=svgEl('rect',{x:i*bw,y:0,width:bw,height:H+16,fill:'transparent','class':'hit'});hit.addEventListener('click',function(){rects.forEach(function(x){x.removeAttribute('stroke')});r.setAttribute('stroke','#fff');r.setAttribute('stroke-width','1.5');rd.textContent=(opts.long?opts.long(i):labels[i])+': '+full(v);if(opts.onTap)opts.onTap(i)});s.append(hit)});
+  box.append(s);box.append(rd)}
 var pal=['#ff7a7a','#ffb547','#8b7bff','#5ad8ff','#5cf2b8'];
 function miniBar(parent,segs,total,opts){opts=opts||{};var b=el('div','mb');var sum=0;segs.forEach(function(sg){var w=total>0?Math.max(0,Math.min(100,sg.v/total*100)):0;sum+=w;if(sum>100)w-=sum-100;var i=el('i');i.style.width=Math.max(0,w)+'%';i.style.background=sg.c;if(sg.t){i.title=sg.t}b.append(i)});
   if(opts.mark!=null){var m=el('span','mk');m.style.left='calc('+Math.max(0,Math.min(100,opts.mark*100))+'% - 1px)';b.append(m)}parent.append(b);if(opts.l||opts.r){var l=el('div','mbl');l.append(el('span',null,opts.l||''),el('span',null,opts.r||''));parent.append(l)}}
@@ -308,7 +314,7 @@ function renderMoney(M){if(!M||M.error){$('status').textContent=M&&M.error?'Bank
   if(!M.debt.cards.length)cb.textContent='No card balances.';
   var bl=clear($('budList'));var pace=B.month_day/B.days_in_month;B.categories.forEach(function(c){if(!c.budget&&!c.spent)return;var p=c.budget?c.spent/c.budget:(c.spent>0?2:0);var col=p>1?'#ff7a7a':p>pace+.1?'#ffb547':'#5cf2b8';
     var top=el('div','kv');top.style.border='0';top.style.paddingBottom='0';top.append(el('span',null,c.category),el('span',p>1?'bad':null,money0(c.spent)+' / '+money0(c.budget)));var bar=el('div','bar');var i2=el('i');i2.style.width=Math.min(100,p*100)+'%';i2.style.background=col;bar.append(i2);bl.append(top,bar)});
-  var tr=clear($('trend'));bars(tr,M.trend.map(function(t){return t.amount}),M.trend.map(function(t){return t.date.slice(5).replace('-','/')}),{every:5,label:'Daily spending, last 30 days',color:function(v,a){return v>a*1.5?'#ffb547':'rgba(90,216,255,.75)'}});
+  var tr=clear($('trend'));bars(tr,M.trend.map(function(t){return t.amount}),M.trend.map(function(t){return t.date.slice(5).replace('-','/')}),{every:5,top:3,avgLine:true,long:function(i){return dShort(M.trend[i].date)},label:'Daily spending, last 30 days',color:function(v,a){return v>a*1.5?'#ffb547':'rgba(90,216,255,.75)'}});
   var tot=M.trend.reduce(function(a,t){return a+t.amount},0);tr.append(el('p','det','30-day total '+money0(tot)+' · '+money0(tot/30)+'/day'));
   var g=clear($('goals'));var sf=M.goals.starter_fund;var p2=Math.min(1,sf.have/sf.target);g.append(kv('Starter emergency fund',money0(sf.have)+' / '+money0(sf.target)));var gb=el('div','bar');var gi=el('i');gi.style.width=(p2*100)+'%';gi.style.background='#5cf2b8';gb.append(gi);g.append(gb);
   g.append(kv('Cards to pay off in 2027',money0(M.goals.debt_free_2027.owed)));g.append(kv('Next','Asia trip fund, then Datejust'));
@@ -335,28 +341,36 @@ function renderWork(W){$('wkNet').textContent=money(W.week.net);$('wkSub').textC
   W.recent.slice(0,6).forEach(function(r){var row=el('div','sh');var tc=el('span');tc.append(document.createTextNode(money0(r.tips)));tc.append(el('small','mut',' '+r.pct+'%'));row.append(el('span','mut',dShort(r.date)),el('span',null,money0(r.sales)),tc,el('b',null,money(r.net)));sl.append(row)})}
 function renderTraining(st){var w=st.weights;var last=w[w.length-1];$('wtSub').textContent=last?(last.lbs+' lbs · '+dShort(last.date)):'';
   if(last&&last.date===st.today)$('wtIn').placeholder='Logged '+last.lbs+' today. Update?';
-  var wc=clear($('wtChart'));if(w.length>1){var W=320,H=90,vs=w.map(function(x){return x.lbs}),mn=Math.min.apply(null,vs)-1,mx=Math.max.apply(null,vs)+1;var s=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+16),'class':'ch',role:'img','aria-label':'Weight trend'});
-    var pts=w.map(function(x,i){return [i*(W-20)/(w.length-1)+10,H-((x.lbs-mn)/(mx-mn))*(H-10)]});s.append(svgEl('polyline',{points:pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' '),fill:'none',stroke:'#5cf2b8','stroke-width':2,'stroke-linejoin':'round'}));
-    pts.forEach(function(p,i){var c=svgEl('circle',{cx:p[0],cy:p[1],r:3,fill:'#5cf2b8'});var t=svgEl('title',{});t.textContent=w[i].date+': '+w[i].lbs+' lbs';c.append(t);s.append(c)});
-    var l1=svgEl('text',{x:10,y:H+13,'font-size':9,fill:'#8796ab'});l1.textContent=w[0].date.slice(5);var l2=svgEl('text',{x:W-10,y:H+13,'font-size':9,fill:'#8796ab','text-anchor':'end'});l2.textContent=w[w.length-1].date.slice(5);s.append(l1,l2);wc.append(s);
-    var ch=(last.lbs-w[0].lbs);wc.append(el('p','det',(ch>=0?'+':'')+ch.toFixed(1)+' lbs since '+dShort(w[0].date)))}
-  var N=st.nutrition,T=N.totals,G=N.goals;$('nutSub').textContent=T.kcal+' / '+G.kcal+' cal';
+  var wc=clear($('wtChart'));if(w.length>1){var W=320,H=100,PL=34,PT=14,vs=w.map(function(x){return x.lbs}),lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs),mn=lo-1,mx=hi+1;var s=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+16),'class':'ch tapch',role:'img','aria-label':'Weight trend'});
+    var Y=function(v){return PT+(1-(v-mn)/(mx-mn))*(H-PT-6)};[hi,lo].forEach(function(v){var y=Y(v);s.append(svgEl('line',{x1:PL,x2:W,y1:y,y2:y,stroke:'rgba(255,255,255,.12)','stroke-dasharray':'2 3'}));var t=svgEl('text',{x:PL-4,y:y+3,'text-anchor':'end','font-size':9,fill:'#8796ab'});t.textContent=v.toFixed(1);s.append(t)});
+    var pts=w.map(function(x,i){return [PL+6+i*(W-PL-16)/(w.length-1),Y(x.lbs)]});s.append(svgEl('polyline',{points:pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' '),fill:'none',stroke:'#5cf2b8','stroke-width':2,'stroke-linejoin':'round'}));
+    var rd=el('p','det tapread','Tap a dot to see that day');var dots=[];var iHi=vs.indexOf(hi),iLo=vs.lastIndexOf(lo),show=[0,w.length-1,iHi,iLo];
+    pts.forEach(function(p,i){var c=svgEl('circle',{cx:p[0],cy:p[1],r:i===w.length-1?4:3,fill:'#5cf2b8'});var t=svgEl('title',{});t.textContent=w[i].date+': '+w[i].lbs+' lbs';c.append(t);s.append(c);dots.push(c);
+      if(show.indexOf(i)>=0){var up=(i===iLo&&i!==iHi);var tx=svgEl('text',{x:Math.min(W-2,Math.max(PL+2,p[0])),y:up?p[1]+14:p[1]-(i===w.length-1?10:7),'text-anchor':i===w.length-1?'end':(i===0?'start':'middle'),'font-size':9.5,'font-weight':600,fill:i===w.length-1?'#5cf2b8':'#e6f2fb'});tx.textContent=w[i].lbs;s.append(tx)}
+      var hit=svgEl('circle',{cx:p[0],cy:p[1],r:Math.max(6,(W-PL)/w.length/2),fill:'transparent','class':'hit'});hit.addEventListener('click',function(){dots.forEach(function(d){d.removeAttribute('stroke')});c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','2');rd.textContent=dShort(w[i].date)+': '+w[i].lbs+' lbs'});s.append(hit)});
+    var l1=svgEl('text',{x:PL+6,y:H+13,'font-size':9,fill:'#8796ab'});l1.textContent=w[0].date.slice(5).replace('-','/');var l2=svgEl('text',{x:W-10,y:H+13,'font-size':9,fill:'#8796ab','text-anchor':'end'});l2.textContent=w[w.length-1].date.slice(5).replace('-','/');s.append(l1,l2);wc.append(s);wc.append(rd);
+    var ch=(last.lbs-w[0].lbs);wc.append(el('p','det',(ch>=0?'+':'')+ch.toFixed(1)+' lbs since '+dShort(w[0].date)+' · high '+hi+' · low '+lo))}
+  var N=st.nutrition,T=N.totals,G=N.goals;$('nutSub').textContent=T.kcal+' / '+G.kcal+' cal';var isT=N.date===st.today;$('nutTitle').textContent=isT?'Fuel today':'Fuel';$('dLbl').textContent=isT?'Today':dShort(N.date);$('dNext').disabled=isT;$('dToday').hidden=isT;$('foodIn').placeholder=isT?'What did you eat? e.g. 300g rice, 8oz beef':'Add food to '+dShort(N.date);
   var rg=clear($('rings'));[['Calories',T.kcal,G.kcal,''],['Protein',T.protein,G.protein,'g'],['Carbs',T.carbs,G.carbs,'g'],['Fat',T.fat,G.fat,'g']].forEach(function(x){var d=el('div','ring');var b=el('b',null,x[1]+x[3]);d.append(b,document.createTextNode(x[0]+' · '+Math.round(x[1]/(x[2]||1)*100)+'%'));var bar=el('div','bar');var i=el('i');i.style.width=Math.min(100,x[1]/(x[2]||1)*100)+'%';i.style.background=x[0]==='Protein'?'#5cf2b8':'#5ad8ff';bar.append(i);d.append(bar);rg.append(d)});
-  var sv=clear($('saved'));st.saved.forEach(function(m){var b=el('button');b.type='button';b.append(el('span',null,m.name),el('small',null,m.kcal+' cal · '+m.protein+'g P'));b.onclick=function(){b.disabled=true;act('log_saved_meal',{id:m.id}).then(function(r){$('foodMsg').className='msg '+(r.ok?'ok':'bad');$('foodMsg').textContent=r.ok?'Logged '+m.name+'.':(r.error||'Not saved.');loadState()}).finally(function(){b.disabled=false})};sv.append(b)});
-  var ml=clear($('meals'));if(!N.meals.length)ml.append(el('p','det','Nothing logged today yet.'));N.meals.slice().reverse().forEach(function(m){var it=el('div','it');it.append(el('span','t',m.name),el('small',null,m.kcal+' cal · '+m.protein+'g'));var x=el('button','x','Remove');x.type='button';x.onclick=function(){x.disabled=true;act('delete_meal',{id:m.id}).then(loadState)};it.append(x);ml.append(it)});
-  var wk=clear($('weekKcal'));bars(wk,N.week.map(function(d){return d.kcal}),N.week.map(function(d){return dShort(d.date).split(',')[0]}),{label:'Calories, last 7 days',color:function(v){return v>=G.kcal*.9?'#5cf2b8':'rgba(90,216,255,.45)'}});wk.append(el('p','det','Calories, last 7 days. Green = within 10% of '+G.kcal+'.'))}
+  var sv=clear($('saved'));st.saved.forEach(function(m){var b=el('button');b.type='button';b.append(el('span',null,m.name),el('small',null,m.kcal+' cal · '+m.protein+'g P'));b.onclick=function(){b.disabled=true;act('log_saved_meal',{id:m.id,date:NDAY||undefined}).then(function(r){$('foodMsg').className='msg '+(r.ok?'ok':'bad');$('foodMsg').textContent=r.ok?'Logged '+m.name+'.':(r.error||'Not saved.');loadState()}).finally(function(){b.disabled=false})};sv.append(b)});
+  var ml=clear($('meals'));if(!N.meals.length)ml.append(el('p','det',isT?'Nothing logged today yet.':'Nothing logged this day.'));N.meals.slice().reverse().forEach(function(m){var it=el('div','it');it.append(el('span','t',m.name),el('small',null,m.kcal+' cal · '+m.protein+'g'));var x=el('button','x','Remove');x.type='button';x.onclick=function(){x.disabled=true;act('delete_meal',{id:m.id}).then(loadState)};it.append(x);ml.append(it)});
+  var wk=clear($('weekKcal'));bars(wk,N.week.map(function(d){return d.kcal}),N.week.map(function(d){return dShort(d.date).split(',')[0]}),{fmt:function(v){return Math.round(v)+''},full:function(v){return Math.round(v)+' cal'},values:true,hint:'Tap a day to open it',long:function(i){return dShort(N.week[i].date)},onTap:function(i){var d=N.week[i].date;NDAY=d===st.today?null:d;loadState()},label:'Calories, last 7 days',color:function(v){return v>=G.kcal*.9?'#5cf2b8':'rgba(90,216,255,.45)'}});wk.append(el('p','det','Calories, 7 days ending '+(isT?'today':dShort(N.date))+'. Green = within 10% of '+G.kcal+'.'))}
 function renderTasks(tasks){var open=tasks.filter(function(t){return !t.done});$('taskSub').textContent=open.length+' open';var box=clear($('tasks'));var today=S.today;
   tasks.slice(0,40).forEach(function(t){var it=el('div','it'+(t.done?' done':''));var cb=el('input');cb.type='checkbox';cb.checked=t.done;cb.setAttribute('aria-label','Done: '+t.title);cb.onchange=function(){act(cb.checked?'complete_task':'reopen_task',{id:t.id}).then(loadState)};
     it.append(cb,el('span','t',t.title));if(t.due){var sm=el('small',(!t.done&&t.due<today)?'late':null,dShort(t.due));it.append(sm)}var x=el('button','x','Delete');x.type='button';x.onclick=function(){act('delete_task',{id:t.id}).then(loadState)};it.append(x);box.append(it)});
   if(!tasks.length)box.append(el('p','det','No tasks. Tell Jarvis to add one.'))}
-function loadState(){return api('/jarvis/api/state').then(function(st){S=st;renderWork(st.work);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
+var NDAY=null;function shiftDay(d,n){var t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
+function loadState(){return api('/jarvis/api/state'+(NDAY?'?day='+NDAY:'')).then(function(st){S=st;renderWork(st.work);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
 function setStatus(){$('status').textContent='All systems online'}
 $('sfDate').value=new Date().toLocaleDateString('en-CA');
 $('shiftForm').onsubmit=function(e){e.preventDefault();var m=$('sfMsg');var v=[$('sfSales').value,$('sfCard').value,$('sfCash').value].map(parseFloat);if(v.some(function(x){return !(x>=0)})){m.className='msg bad';m.textContent='Fill in sales, card tips and cash tips (0 if none).';return}
   m.className='msg';m.textContent='Saving…';act('log_shift',{date:$('sfDate').value,sales:v[0],card_tips:v[1],cash_tips:v[2]}).then(function(r){if(r.ok){m.className='msg ok';m.textContent='Logged '+dShort(r.date)+': '+money(r.net)+' take-home.';['sfSales','sfCard','sfCash'].forEach(function(i){$(i).value=''});loadState();setTimeout(function(){var d=document.querySelector('.wlog');if(d)d.open=false},2500)}else{m.className='msg bad';m.textContent=r.error||'Not saved.'}}).catch(function(){m.className='msg bad';m.textContent='Not saved. Check your connection.'})};
 $('wtForm').onsubmit=function(e){e.preventDefault();var v=parseFloat($('wtIn').value);if(!(v>50))return;act('log_weight',{lbs:v}).then(function(){$('wtIn').value='';loadState()})};
 $('foodForm').onsubmit=function(e){e.preventDefault();var t=$('foodIn').value.trim();if(!t)return;var m=$('foodMsg');m.className='msg';m.textContent='Estimating…';
-  act('log_food_text',{text:t}).then(function(r){if(r.ok){$('foodIn').value='';m.className='msg ok';m.textContent='Logged: '+r.added.map(function(a){return a.name+' ('+a.kcal+' cal)'}).join(', ');loadState()}else{m.className='msg bad';m.textContent=r.error||'Not logged.'}})};
+  act('log_food_text',{text:t,date:NDAY||undefined}).then(function(r){if(r.ok){$('foodIn').value='';m.className='msg ok';m.textContent='Logged: '+r.added.map(function(a){return a.name+' ('+a.kcal+' cal)'}).join(', ');loadState()}else{m.className='msg bad';m.textContent=r.error||'Not logged.'}})};
+$('dPrev').onclick=function(){NDAY=shiftDay((S&&S.nutrition.date)||S.today,-1);loadState()};
+$('dNext').onclick=function(){var n=shiftDay(S.nutrition.date,1);NDAY=n>=S.today?null:n;loadState()};
+$('dToday').onclick=function(){NDAY=null;loadState()};
 $('taskForm').onsubmit=function(e){e.preventDefault();var t=$('taskIn').value.trim();if(!t)return;act('add_task',{title:t}).then(function(){$('taskIn').value='';loadState()})};
 
 // ---------- Updates (reports from the Chief of Staff) ----------
@@ -396,7 +410,7 @@ function gauge(label,val,goal,fmt,col){var p=goal>0?Math.max(0,Math.min(1,val/go
   s.append(svgEl('circle',{cx:50,cy:50,r:R,fill:'none',stroke:col,'stroke-width':7,'stroke-linecap':'round','stroke-dasharray':(C*p).toFixed(1)+' '+C.toFixed(1),transform:'rotate(-90 50 50)'}));
   var t=svgEl('text',{x:50,y:52,'text-anchor':'middle','class':'gv'});t.textContent=fmt(val);s.append(t);var t2=svgEl('text',{x:50,y:66,'text-anchor':'middle','class':'gs'});t2.textContent='of '+fmt(goal);s.append(t2);
   d.append(s,document.createTextNode(label));return d}
-function renderGauges(){var g=$('gauges');if(!g)return;g.textContent='';if(!S)return;var T=S.nutrition.totals,G=S.nutrition.goals,W=S.work.week;
+function renderGauges(){var g=$('gauges');if(!g)return;g.textContent='';if(!S)return;var T=S.fuel_today||S.nutrition.totals,G=S.nutrition.goals,W=S.work.week;
   g.append(gauge('Week tips',W.net,1000,function(v){return '$'+Math.round(v)},W.net>=1000?'#5cf2b8':'#5ad8ff'));
   g.append(gauge('Calories',T.kcal,G.kcal,function(v){return Math.round(v)},'#8b7bff'));
   g.append(gauge('Protein',T.protein,G.protein,function(v){return Math.round(v)+'g'},'#5cf2b8'));

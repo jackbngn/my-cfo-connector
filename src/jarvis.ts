@@ -194,7 +194,15 @@ function nutrition(meals: Meal[], goals: Settings["goals"], day = ymd()) {
   return { date: day, meals: today, totals: { kcal: tot("kcal"), protein: tot("protein"), carbs: tot("carbs"), fat: tot("fat") }, goals, week };
 }
 
-export async function state(env: JarvisEnv) {
+// A past day the page asked to view or log to (YYYY-MM-DD, not in the future, within 120 days); otherwise today.
+function pickDay(v: unknown): string {
+  const t = ymd();
+  const s = String(v || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s > t || s < addDays(t, -120)) return t;
+  return s;
+}
+
+export async function state(env: JarvisEnv, day?: string) {
   await ensureSeed(env);
   const [tasks, weights, meals, saved, shifts, settings] = await Promise.all([
     getJ<Task[]>(env, "tasks", []), getJ<Record<string, number>>(env, "weights", {}), getJ<Meal[]>(env, "meals", []),
@@ -206,7 +214,8 @@ export async function state(env: JarvisEnv) {
     today: ymd(),
     tasks: tasks.sort((a, b) => Number(a.done) - Number(b.done) || String(a.due || "9").localeCompare(String(b.due || "9"))),
     weights: wList,
-    nutrition: nutrition(meals, settings.goals),
+    nutrition: nutrition(meals, settings.goals, pickDay(day)),
+    fuel_today: nutrition(meals, settings.goals).totals,
     saved,
     work: shiftStats(shifts),
     reports,
@@ -391,7 +400,7 @@ export async function doAction(env: JarvisEnv, a: string, d: any): Promise<any> 
     if (!text) return { error: "Say what you ate." };
     const items = await estimateFood(env, text);
     if (!items.length) return { error: env.ANTHROPIC_API_KEY ? "Couldn't estimate that. Try adding amounts." : "Food estimates need the API key on the Worker." };
-    const added = await addMeals(env, items, "typed");
+    const added = await addMeals(env, items, "typed", pickDay(d?.date));
     return { ok: true, added };
   }
   if (a === "log_meal") {
@@ -406,7 +415,7 @@ export async function doAction(env: JarvisEnv, a: string, d: any): Promise<any> 
     const q = clean(d?.id || d?.name, 80).toLowerCase();
     const s = saved.find((x) => x.id === d?.id) || saved.find((x) => q && x.name.toLowerCase().includes(q));
     if (!s) return { error: "No saved meal like that.", saved: saved.map((x) => x.name) };
-    return { ok: true, added: await addMeals(env, [{ name: s.name, kcal: s.kcal, protein: s.protein, carbs: s.carbs, fat: s.fat }], "saved") };
+    return { ok: true, added: await addMeals(env, [{ name: s.name, kcal: s.kcal, protein: s.protein, carbs: s.carbs, fat: s.fat }], "saved", pickDay(d?.date)) };
   }
   if (a === "delete_meal") {
     const meals = await getJ<Meal[]>(env, "meals", []);
@@ -671,7 +680,7 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
     try {
       if (path === "/jarvis/api/state" && request.method === "GET") {
         await processFoodInbox(env).catch(() => 0);
-        return json(await state(env));
+        return json(await state(env, new URL(request.url).searchParams.get("day") || undefined));
       }
       if (path === "/jarvis/api/money" && request.method === "GET") {
         return json(await money(env, new URL(request.url).searchParams.get("fresh") === "1"));
