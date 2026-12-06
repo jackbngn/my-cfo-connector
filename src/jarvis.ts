@@ -11,6 +11,7 @@
 import { randomId } from "./crypto";
 import { PlaidError, getAccounts, getCreditCards, getRecurring, getTransactions } from "./plaid";
 import { APP_HTML } from "./jarvis-ui";
+import { ICON_180, ICON_192, ICON_512 } from "./icons";
 
 export interface JarvisEnv {
   PLAID_KV: KVNamespace;
@@ -540,6 +541,23 @@ async function rateLimited(env: JarvisEnv, tok: string, max: number) {
 }
 
 export async function handleJarvis(request: Request, env: JarvisEnv, path: string, deps: JarvisDeps): Promise<Response> {
+  // App install files (public: no personal data)
+  if (path === "/jarvis/manifest.webmanifest") {
+    return new Response(JSON.stringify({
+      name: "Jarvis", short_name: "Jarvis", start_url: "/jarvis", scope: "/jarvis", display: "standalone",
+      background_color: "#060a11", theme_color: "#060a11",
+      icons: [
+        { src: "/jarvis/icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/jarvis/icon-512.png", sizes: "512x512", type: "image/png" },
+        { src: "/jarvis/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ],
+    }), { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=86400" } });
+  }
+  const icon = path === "/jarvis/icon-512.png" ? ICON_512 : path === "/jarvis/icon-192.png" ? ICON_192 : path === "/jarvis/apple-touch-icon.png" ? ICON_180 : "";
+  if (icon) {
+    const bin = Uint8Array.from(atob(icon), (c) => c.charCodeAt(0));
+    return new Response(bin, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=604800" } });
+  }
   if (path === "/jarvis/login" && request.method === "POST") {
     if (await deps.tooManyAttempts(env, request)) return loginPage("Too many wrong passwords. Try again in an hour.", 429);
     const form = await request.formData();
@@ -603,7 +621,7 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
       headers: {
         ...baseHeaders,
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; media-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
         "Permissions-Policy": "microphone=(self)",
       },
     });
@@ -612,7 +630,7 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
 }
 
 function loginPage(msg: string, status: number) {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jarvis</title>
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jarvis</title><link rel="manifest" href="/jarvis/manifest.webmanifest"><link rel="apple-touch-icon" href="/jarvis/apple-touch-icon.png">
 <style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#060a11;color:#e9f4ff;font:16px/1.5 system-ui,sans-serif}
 form{width:min(340px,90vw);display:flex;flex-direction:column;gap:12px;text-align:center}
 h1{margin:0 0 4px;font-size:22px;letter-spacing:.12em}p{margin:0;color:#8796ab;font-size:14px}
@@ -622,5 +640,5 @@ button{background:#5ad8ff;color:#04121f;border:0;font-weight:700}.e{color:#ff8a8
 ${msg ? `<p class="e">${msg.replace(/[<>&"']/g, "")}</p>` : ""}
 <input type="password" name="password" placeholder="Owner password" autocomplete="current-password" required autofocus>
 <button>Sign in</button></form></body></html>`;
-  return new Response(html, { status, headers: { ...baseHeaders, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" } });
+  return new Response(html, { status, headers: { ...baseHeaders, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'" } });
 }

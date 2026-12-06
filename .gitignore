@@ -1,15 +1,5 @@
 node_modules
-.dev.vars
-.wrangler
-node_modules
 .wrangler
 .dev.vars
 .env
-node_modules
-.wrangler
-.dev.vars
-.env
-node_modules
-.wrangler
-.dev.vars
-.env
+.DS_Store

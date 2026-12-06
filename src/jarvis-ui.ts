@@ -3,6 +3,7 @@ export const APP_HTML = `<!doctype html><html lang="en"><head><meta charset="utf
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jarvis"><meta name="theme-color" content="#060a11">
 <title>Jarvis</title>
+<link rel="manifest" href="/jarvis/manifest.webmanifest"><link rel="apple-touch-icon" href="/jarvis/apple-touch-icon.png"><link rel="icon" href="/jarvis/icon-192.png">
 <style>
 :root{color-scheme:dark;--bg:#060a11;--card:#0d1420;--card2:#111a29;--line:rgba(140,200,255,.10);--line2:rgba(90,216,255,.28);--c:#5ad8ff;--v:#8b7bff;--ink:#e9f4ff;--mut:#8796ab;--ok:#5cf2b8;--warn:#ffb547;--bad:#ff7a7a}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
