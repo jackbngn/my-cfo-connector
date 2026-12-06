@@ -112,7 +112,7 @@ export async function schedule(env: JarvisEnv, force = false): Promise<{ connect
     const text = (await r.text()).slice(0, 2_000_000);
     const now = Date.now();
     const data = { connected: true, events: parseIcs(text, now - 12 * 36e5, now + 21 * 864e5), at: now };
-    await env.PLAID_KV.put("app:cache:sched", JSON.stringify(data), { expirationTtl: 7200 });
+    await env.PLAID_KV.put("app:cache:sched", JSON.stringify(data), { expirationTtl: 7200 }).catch(() => {});
     return data;
   } catch { return { connected: true, events: [], error: "Couldn't read the calendar link" }; }
 }
@@ -362,7 +362,7 @@ export async function money(env: JarvisEnv, force = false) {
     goals: { starter_fund: { have: Math.round(savings * 100) / 100, target: 1000 }, debt_free_2027: { owed: Math.round(debt * 100) / 100 } },
     errors,
   };
-  await env.PLAID_KV.put("app:cache:money", JSON.stringify({ at: Date.now(), data }), { expirationTtl: 3600 });
+  await env.PLAID_KV.put("app:cache:money", JSON.stringify({ at: Date.now(), data }), { expirationTtl: 3600 }).catch(() => {});
   return data;
 }
 
@@ -952,12 +952,15 @@ async function session(request: Request, env: JarvisEnv): Promise<string | null>
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...baseHeaders, "Content-Type": "application/json" } });
 }
-async function rateLimited(env: JarvisEnv, tok: string, max: number) {
-  const rk = `jvrl:${tok.slice(0, 16)}:${Math.floor(Date.now() / 600000)}`;
-  const n = Number((await env.PLAID_KV.get(rk)) ?? "0");
-  if (n >= max) return true;
-  await env.PLAID_KV.put(rk, String(n + 1), { expirationTtl: 900 });
-  return false;
+// In-memory per-isolate limiter. No KV writes (a put on every request used up the free daily write limit).
+const RL = new Map<string, number>();
+async function rateLimited(_env: JarvisEnv, tok: string, max: number) {
+  const win = Math.floor(Date.now() / 600000);
+  const k = `${tok.slice(0, 16)}:${win}`;
+  const n = (RL.get(k) || 0) + 1;
+  RL.set(k, n);
+  if (RL.size > 100) for (const key of [...RL.keys()]) if (!key.endsWith(`:${win}`)) RL.delete(key);
+  return n > max;
 }
 
 export async function handleJarvis(request: Request, env: JarvisEnv, path: string, deps: JarvisDeps): Promise<Response> {
