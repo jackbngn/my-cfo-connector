@@ -598,7 +598,11 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
           headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "content-type": "application/json", accept: "audio/mpeg" },
           body: JSON.stringify({ text, model_id: "eleven_flash_v2_5", voice_settings: { stability: 0.5, similarity_boost: 0.75 } }),
         });
-        if (!r.ok || !r.body) return json({ error: `tts_${r.status}` }, 502);
+        if (!r.ok || !r.body) {
+          let detail = "";
+          try { const j: any = await r.json(); detail = String(j?.detail?.status || j?.detail?.message || j?.detail || "").slice(0, 80); } catch {}
+          return json({ error: `ElevenLabs ${r.status}${detail ? ": " + detail : ""}` }, 502);
+        }
         return new Response(r.body, { headers: { ...baseHeaders, "Content-Type": "audio/mpeg" } });
       }
       if (path === "/jarvis/chat") {
