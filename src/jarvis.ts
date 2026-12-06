@@ -55,6 +55,68 @@ const nowNice = () =>
   new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date());
 const nowTime = () => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date());
 
+// ---------------- work schedule (private calendar feed) ----------------
+// WORK_ICS_URL is the private iCal link that already feeds Jack's "Work" Google calendar. Read-only.
+type CalEvent = { date: string; start: string; end: string; title: string; note: string; hours: number; shift: boolean };
+function icsUnfold(t: string) { return t.replace(/\r?\n[ \t]/g, ""); }
+function icsText(v: string) { return v.replace(/\\n/gi, " · ").replace(/\\([,;\\])/g, "$1").trim(); }
+const PT = (d: Date) => {
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const g = (k: string) => f.find((x) => x.type === k)?.value || "00";
+  return { date: g("year") + "-" + g("month") + "-" + g("day"), time: g("hour") + ":" + g("minute") };
+};
+function icsTime(prop: string, val: string): { date: string; time: string; ms: number } | null {
+  const m = val.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+  if (!m) return null;
+  const [, Y, M, D, h, mi, , z] = m;
+  if (!h) return { date: Y + "-" + M + "-" + D, time: "", ms: Date.parse(Y + "-" + M + "-" + D + "T12:00:00Z") };
+  if (z) { const d = new Date(Date.UTC(+Y, +M - 1, +D, +h, +mi)); const p = PT(d); return { ...p, ms: d.getTime() }; }
+  // TZID or floating time: treat as Pacific (Jack's calendar). Find the UTC instant by correcting for the offset.
+  const guess = Date.UTC(+Y, +M - 1, +D, +h, +mi);
+  const p = PT(new Date(guess));
+  const off = guess - Date.UTC(+p.date.slice(0, 4), +p.date.slice(5, 7) - 1, +p.date.slice(8, 10), +p.time.slice(0, 2), +p.time.slice(3, 5));
+  return { date: Y + "-" + M + "-" + D, time: h + ":" + mi, ms: guess + off };
+}
+export function parseIcs(text: string, from: number, to: number): CalEvent[] {
+  const out: CalEvent[] = [];
+  for (const block of icsUnfold(text).split("BEGIN:VEVENT").slice(1)) {
+    const body = block.split("END:VEVENT")[0];
+    const props: Record<string, { p: string; v: string }> = {};
+    for (const line of body.split(/\r?\n/)) {
+      const i = line.indexOf(":");
+      if (i < 0) continue;
+      const head = line.slice(0, i), key = head.split(";")[0].toUpperCase();
+      if (!props[key]) props[key] = { p: head, v: line.slice(i + 1) };
+    }
+    if (props.RRULE || props["RECURRENCE-ID"] || (props.STATUS && /CANCELLED/i.test(props.STATUS.v))) continue; // routines (gym, bedtime) stay in the calendar app
+    const st = props.DTSTART && icsTime(props.DTSTART.p, props.DTSTART.v.trim());
+    const en = props.DTEND && icsTime(props.DTEND.p, props.DTEND.v.trim());
+    if (!st || st.ms < from || st.ms > to) continue;
+    const title = icsText(props.SUMMARY?.v || "Event").slice(0, 120);
+    const note = icsText(props.DESCRIPTION?.v || "").slice(0, 160);
+    const hours = en && st.time ? Math.max(0, Math.round(((en.ms - st.ms) / 36e5) * 10) / 10) : 0;
+    out.push({ date: st.date, start: st.time, end: en?.time || "", title, note, hours, shift: /din tai fung|server|dtf/i.test(title + " " + note) });
+  }
+  return out.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 60);
+}
+export async function schedule(env: JarvisEnv, force = false): Promise<{ connected: boolean; events: CalEvent[]; error?: string; at?: number }> {
+  const url = String(env.WORK_ICS_URL || "");
+  if (!/^https:\/\//.test(url)) return { connected: false, events: [] };
+  if (!force) {
+    const c = await env.PLAID_KV.get("app:cache:sched");
+    if (c) { try { const j = JSON.parse(c); if (Date.now() - j.at < 30 * 60 * 1000) return j; } catch {} }
+  }
+  try {
+    const r = await fetch(url, { headers: { accept: "text/calendar" }, cf: { cacheTtl: 0 } } as any);
+    if (!r.ok) return { connected: true, events: [], error: "Calendar link returned " + r.status };
+    const text = (await r.text()).slice(0, 2_000_000);
+    const now = Date.now();
+    const data = { connected: true, events: parseIcs(text, now - 12 * 36e5, now + 21 * 864e5), at: now };
+    await env.PLAID_KV.put("app:cache:sched", JSON.stringify(data), { expirationTtl: 7200 });
+    return data;
+  } catch { return { connected: true, events: [], error: "Couldn't read the calendar link" }; }
+}
+
 function nextPayday(today = ymd()) {
   let d = PAY_ANCHOR;
   while (d < today) d = addDays(d, 14);
@@ -216,6 +278,7 @@ export async function state(env: JarvisEnv, day?: string) {
     weights: wList,
     nutrition: nutrition(meals, settings.goals, pickDay(day)),
     fuel_today: nutrition(meals, settings.goals).totals,
+    schedule: await schedule(env),
     saved,
     work: shiftStats(shifts),
     reports,
@@ -465,6 +528,7 @@ const TOOLS = [
   { name: "get_transactions", description: "Bank and card transactions between two dates. Positive = money out. Read-only.", input_schema: { type: "object", properties: { start_date: dateP, end_date: dateP } } },
   { name: "list_recurring_charges", description: "Subscriptions and recurring charges. Read-only.", input_schema: { type: "object", properties: {} } },
   { name: "dashboard_state", description: "Jack's tasks, weight history, today's food and macros vs goals, saved meals, and work stats (this week, pay period, recent shifts).", input_schema: { type: "object", properties: {} } },
+  { name: "work_schedule", description: "Jack's upcoming calendar for the next 3 weeks from his Work calendar: serving shifts at Din Tai Fung (shift:true, with start/end times in Pacific and hours) and other one-off events. Use for 'when do I work next', 'how many hours this week', planning around shifts. Read-only.", input_schema: { type: "object", properties: {} } },
   { name: "add_task", description: "Add a to-do.", input_schema: { type: "object", properties: { title: { type: "string" }, due: dateP }, required: ["title"] } },
   { name: "complete_task", description: "Mark a to-do done (by id or words from its title).", input_schema: { type: "object", properties: { id: { type: "string" }, title: { type: "string" } } } },
   { name: "log_weight", description: "Log body weight in lbs (date defaults to today).", input_schema: { type: "object", properties: { lbs: { type: "number" }, date: dateP }, required: ["lbs"] } },
@@ -489,6 +553,7 @@ async function runTool(env: JarvisEnv, deps: JarvisDeps, name: string, input: an
     else if (name === "get_transactions") out = okVals(await getTransactions(e, input?.start_date || addDays(ymd(), -7), input?.end_date || ymd(), 300) as any[]);
     else if (name === "list_recurring_charges") out = await getRecurring(e);
     else if (name === "dashboard_state") out = await state(env);
+    else if (name === "work_schedule") out = await schedule(env);
     else if (name === "food_lookup") out = await deps.usdaLookup(env, clean(input?.query, 80));
     else out = await doAction(env, name, input);
     const s = JSON.stringify(out);

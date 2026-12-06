@@ -190,6 +190,12 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
 .budget1 #budList{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .tapch .hit{cursor:pointer}.tapread{min-height:1.3em;color:#c9dcea}
 .dayNav{display:flex;align-items:center;gap:8px;margin:-2px 0 10px}.dayNav button{min-width:36px;padding:6px 10px}.dayNav b{flex:1;text-align:center;font-family:var(--hud);font-weight:600;letter-spacing:.04em}.dayNav .today{font-size:12px}
+.seg{display:flex;align-items:center;gap:4px;margin-bottom:8px}.seg button{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:6px 14px;font-family:var(--hud);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;cursor:pointer}
+.seg button[aria-selected=true]{background:rgba(139,123,255,.18);border-color:rgba(139,123,255,.55);color:#e6e1ff}.seg small{margin-left:auto;color:var(--mut);font-size:12px}
+.upRow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.upRow:last-child{border-bottom:0}
+.upRow .d{font-family:var(--hud);font-weight:600;min-width:74px}.upRow .t{color:var(--ink)}.upRow .h{color:var(--mut);font-variant-numeric:tabular-nums}.upRow small{grid-column:2/4;color:var(--mut);font-size:12px;margin-top:-2px}
+.upRow.next{background:linear-gradient(90deg,rgba(139,123,255,.16),transparent);margin:0 -10px;padding:9px 10px;border-radius:10px;border-bottom-color:transparent}.upRow.next .d{color:#b7acff}.upTag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;background:#8b7bff;color:#0b0f17;border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:700}
+.upAlso{margin-top:8px;font-size:12.5px;color:var(--mut)}.upAlso b{color:var(--ink);font-weight:500}
 .debt1 #cards{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .dRow{padding:9px 0;border-bottom:1px solid var(--line)}.dRow:last-child{border:0}
 .dTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}.dTop b{font-family:var(--hud);font-weight:600;font-variant-numeric:tabular-nums}
@@ -239,8 +245,10 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
     <div><h2>Take-home this week <small id="wkSub"></small></h2><div class="big" id="wkNet">—</div><div class="det" id="wkInfo"></div></div>
     <div><h2>Take-home pay period <small id="ppSub"></small></h2><div class="big" id="ppNet">—</div><div class="det" id="ppInfo"></div></div>
    </div>
+   <div class="wsec"><div class="seg" role="tablist" aria-label="Shifts"><button type="button" role="tab" id="tabUp" aria-selected="true">Upcoming</button><button type="button" role="tab" id="tabRe" aria-selected="false">Recent</button><small id="upSub"></small></div>
+    <div id="paneUp"><div id="upList" class="mut">Loading…</div></div>
+    <div id="paneRe" hidden><div id="shList" class="mut">Loading…</div></div></div>
    <div class="wsec"><h2>Tips per shift <small>last 10</small></h2><div id="shChart" class="mut">Loading…</div></div>
-   <div class="wsec"><h2>Recent shifts</h2><div id="shList" class="mut">Loading…</div></div>
    <details class="wlog"><summary>Log a shift</summary>
     <form id="shiftForm" class="form2"><label>Date<input id="sfDate" type="date"></label><label>Sales<input id="sfSales" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>Card tips<input id="sfCard" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>Cash tips<input id="sfCash" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label><button class="pri">Log shift</button></form>
     <p class="msg" id="sfMsg" aria-live="polite"></p></details>
@@ -359,8 +367,19 @@ function renderTasks(tasks){var open=tasks.filter(function(t){return !t.done});$
   tasks.slice(0,40).forEach(function(t){var it=el('div','it'+(t.done?' done':''));var cb=el('input');cb.type='checkbox';cb.checked=t.done;cb.setAttribute('aria-label','Done: '+t.title);cb.onchange=function(){act(cb.checked?'complete_task':'reopen_task',{id:t.id}).then(loadState)};
     it.append(cb,el('span','t',t.title));if(t.due){var sm=el('small',(!t.done&&t.due<today)?'late':null,dShort(t.due));it.append(sm)}var x=el('button','x','Delete');x.type='button';x.onclick=function(){act('delete_task',{id:t.id}).then(loadState)};it.append(x);box.append(it)});
   if(!tasks.length)box.append(el('p','det','No tasks. Tell Jarvis to add one.'))}
+function t12(t){if(!t)return '';var h=+t.slice(0,2),m=t.slice(3,5);return ((h%12)||12)+(m==='00'?'':':'+m)+(h<12?'a':'p')}
+function dayName(d){if(!S)return dShort(d);if(d===S.today)return 'Today';if(d===shiftDay(S.today,1))return 'Tomorrow';return dShort(d)}
+function renderSchedule(C){var box=clear($('upList'));if(!C||!C.connected){box.classList.add('mut');box.textContent='Not connected yet. Add your Work calendar link to see upcoming shifts here.';$('upSub').textContent='';return}
+  if(C.error){box.append(el('p','det',C.error+'. Check the calendar link.'))}
+  var ev=C.events||[],sh=ev.filter(function(e){return e.shift}),lim=shiftDay(S.today,7);var wk=sh.filter(function(e){return e.date<=lim});var hrs=wk.reduce(function(a,e){return a+e.hours},0);
+  $('upSub').textContent=wk.length+' shift'+(wk.length===1?'':'s')+' · '+(Math.round(hrs*10)/10)+'h';$('upSub').title='Next 7 days';
+  if(!sh.length){box.append(el('p','det','No shifts on the schedule yet.'))}
+  sh.slice(0,6).forEach(function(e,i){var r=el('div','upRow'+(i===0?' next':''));var d=el('span','d',dayName(e.date));if(i===0){d.append(el('span','upTag','Next'))}
+    var st=(e.note||'').replace(/^Server\\s*\\|\\s*/i,'');r.append(d,el('span','t',t12(e.start)+'–'+t12(e.end)),el('span','h',e.hours?e.hours+'h':''));if(st)r.append(el('small',null,'Section '+st));box.append(r)});
+  var other=ev.filter(function(e){return !e.shift&&e.date<=lim}).slice(0,3);if(other.length){var a=el('div','upAlso');a.append(document.createTextNode('Also coming up: '));other.forEach(function(e,i){if(i)a.append(document.createTextNode(' · '));a.append(el('b',null,e.title),document.createTextNode(' '+dayName(e.date)+(e.start?' '+t12(e.start):'')))});box.append(a)}}
+var SHTAB='up';function setShTab(t){SHTAB=t;$('tabUp').setAttribute('aria-selected',t==='up');$('tabRe').setAttribute('aria-selected',t==='re');$('paneUp').hidden=t!=='up';$('paneRe').hidden=t!=='re';$('upSub').hidden=t!=='up'}
 var NDAY=null;function shiftDay(d,n){var t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
-function loadState(){return api('/jarvis/api/state'+(NDAY?'?day='+NDAY:'')).then(function(st){S=st;renderWork(st.work);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
+function loadState(){return api('/jarvis/api/state'+(NDAY?'?day='+NDAY:'')).then(function(st){S=st;renderWork(st.work);renderSchedule(st.schedule);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
 function setStatus(){$('status').textContent='All systems online'}
 $('sfDate').value=new Date().toLocaleDateString('en-CA');
 $('shiftForm').onsubmit=function(e){e.preventDefault();var m=$('sfMsg');var v=[$('sfSales').value,$('sfCard').value,$('sfCash').value].map(parseFloat);if(v.some(function(x){return !(x>=0)})){m.className='msg bad';m.textContent='Fill in sales, card tips and cash tips (0 if none).';return}
@@ -368,6 +387,7 @@ $('shiftForm').onsubmit=function(e){e.preventDefault();var m=$('sfMsg');var v=[$
 $('wtForm').onsubmit=function(e){e.preventDefault();var v=parseFloat($('wtIn').value);if(!(v>50))return;act('log_weight',{lbs:v}).then(function(){$('wtIn').value='';loadState()})};
 $('foodForm').onsubmit=function(e){e.preventDefault();var t=$('foodIn').value.trim();if(!t)return;var m=$('foodMsg');m.className='msg';m.textContent='Estimating…';
   act('log_food_text',{text:t,date:NDAY||undefined}).then(function(r){if(r.ok){$('foodIn').value='';m.className='msg ok';m.textContent='Logged: '+r.added.map(function(a){return a.name+' ('+a.kcal+' cal)'}).join(', ');loadState()}else{m.className='msg bad';m.textContent=r.error||'Not logged.'}})};
+$('tabUp').onclick=function(){setShTab('up')};$('tabRe').onclick=function(){setShTab('re')};
 $('dPrev').onclick=function(){NDAY=shiftDay((S&&S.nutrition.date)||S.today,-1);loadState()};
 $('dNext').onclick=function(){var n=shiftDay(S.nutrition.date,1);NDAY=n>=S.today?null:n;loadState()};
 $('dToday').onclick=function(){NDAY=null;loadState()};
