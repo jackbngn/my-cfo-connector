@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-cfo-connector",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-11",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "a7b9ab6f49554eb3be57394d310d7c6c" },
+    { "binding": "PLAID_KV", "id": "8542bda8a31c44c8ac3e892febbba8d6" }
+  ],
+  "vars": {
+    "PLAID_ENV": "production",
+    "MCP_RESOURCE": "https://my-cfo-connector.REPLACE_WITH_YOUR_SUBDOMAIN.workers.dev/mcp"
+  }
+}

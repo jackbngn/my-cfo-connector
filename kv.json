@@ -1,0 +1,12 @@
+[
+  {
+    "id": "a7b9ab6f49554eb3be57394d310d7c6c",
+    "title": "OAUTH_KV",
+    "supports_url_encoding": true
+  },
+  {
+    "id": "8542bda8a31c44c8ac3e892febbba8d6",
+    "title": "PLAID_KV",
+    "supports_url_encoding": true
+  }
+]
