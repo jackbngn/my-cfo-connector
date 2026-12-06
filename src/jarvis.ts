@@ -787,7 +787,7 @@ async function cosData(env: JarvisEnv, kind: string) {
       today_events: ev.filter((e) => e.date === today), tomorrow_events: ev.filter((e) => e.date === addDays(today, 1)),
       safe_to_spend: (m as any).safe, card_bills_due_7_days: ((m as any).debt?.cards || []).filter((c: any) => c.due && c.due >= today && c.due <= addDays(today, 7)),
       checking_available: (m as any).cash?.checking_available, open_tasks: openTasks, weight_logged_today: (st.weights as any[]).some((w) => w.date === today),
-      sunday_cfo_review_at: now.day === 0 ? "5:45pm" : null, email: "not connected yet", todays_psalm: psalmFor(today) };
+      sunday_cfo_review_at: now.day === 0 ? "5:45pm" : null, email: "not connected yet", todays_proverb: psalmFor(today) };
   }
   if (kind === "spending") {
     const txs = (okVals(await getTransactions(env as any, addDays(today, -2), today, 400) as any[]) as any[]).filter((t) => t.amount !== 0 && !NOT_SPEND.has(t.category));
@@ -817,48 +817,47 @@ async function cosData(env: JarvisEnv, kind: string) {
   return base;
 }
 
-// Daily Psalm, World English Bible (public domain). One per day, rotating.
-const PSALMS: [string, string][] = [
-  ["Psalm 118:24", "This is the day that Yahweh has made. We will rejoice and be glad in it!"],
-  ["Psalm 23:1", "Yahweh is my shepherd: I shall lack nothing."],
-  ["Psalm 46:1", "God is our refuge and strength, a very present help in trouble."],
-  ["Psalm 5:3", "Yahweh, in the morning you will hear my voice. In the morning I will lay my requests before you, and will watch expectantly."],
-  ["Psalm 37:5", "Commit your way to Yahweh. Trust also in him, and he will do this."],
-  ["Psalm 119:105", "Your word is a lamp to my feet, and a light for my path."],
-  ["Psalm 27:1", "Yahweh is my light and my salvation. Whom shall I fear? Yahweh is the strength of my life. Of whom shall I be afraid?"],
-  ["Psalm 90:12", "So teach us to count our days, that we may gain a heart of wisdom."],
-  ["Psalm 90:17", "Let the favor of the Lord our God be on us; establish the work of our hands for us; yes, establish the work of our hands."],
-  ["Psalm 121:1-2", "I will lift up my eyes to the hills. Where does my help come from? My help comes from Yahweh, who made heaven and earth."],
-  ["Psalm 34:8", "Oh taste and see that Yahweh is good. Blessed is the man who takes refuge in him."],
-  ["Psalm 55:22", "Cast your burden on Yahweh and he will sustain you. He will never allow the righteous to be moved."],
-  ["Psalm 16:8", "I have set Yahweh always before me. Because he is at my right hand I shall not be moved."],
-  ["Psalm 143:8", "Cause me to hear your loving kindness in the morning, for I trust in you. Cause me to know the way in which I should walk, for I lift up my soul to you."],
-  ["Psalm 32:8", "I will instruct you and teach you in the way which you shall go. I will counsel you with my eye on you."],
-  ["Psalm 51:10", "Create in me a clean heart, O God. Renew a right spirit within me."],
-  ["Psalm 62:1", "My soul rests in God alone. My salvation is from him."],
-  ["Psalm 73:26", "My flesh and my heart fails, but God is the strength of my heart and my portion forever."],
-  ["Psalm 91:1", "He who dwells in the secret place of the Most High will rest in the shadow of the Almighty."],
-  ["Psalm 103:2", "Praise Yahweh, my soul, and don't forget all his benefits."],
-  ["Psalm 145:18", "Yahweh is near to all those who call on him, to all who call on him in truth."],
-  ["Psalm 28:7", "Yahweh is my strength and my shield. My heart has trusted in him, and I am helped."],
-  ["Psalm 31:24", "Be strong, and let your heart take courage, all you who hope in Yahweh."],
-  ["Psalm 37:4", "Also delight yourself in Yahweh, and he will give you the desires of your heart."],
-  ["Psalm 40:1", "I waited patiently for Yahweh. He turned to me, and heard my cry."],
-  ["Psalm 56:3", "When I am afraid, I will put my trust in you."],
-  ["Psalm 139:14", "I will give thanks to you, for I am fearfully and wonderfully made. Your works are wonderful."],
-  ["Psalm 46:10", "Be still, and know that I am God."],
-  ["Psalm 18:2", "Yahweh is my rock, my fortress, and my deliverer; my God, my rock, in whom I take refuge."],
-  ["Psalm 119:11", "I have hidden your word in my heart, that I might not sin against you."],
-  ["Psalm 4:8", "In peace I will both lay myself down and sleep, for you, Yahweh alone, make me live in safety."],
+// Daily Proverb, World English Bible (public domain). Chapter matches the day of the month.
+const PROVERBS: [string, string][] = [
+  ["Proverbs 1:7", "The fear of Yahweh is the beginning of knowledge; but the foolish despise wisdom and instruction."],
+  ["Proverbs 2:6", "For Yahweh gives wisdom. Out of his mouth comes knowledge and understanding."],
+  ["Proverbs 3:5-6", "Trust in Yahweh with all your heart, and don't lean on your own understanding. In all your ways acknowledge him, and he will make your paths straight."],
+  ["Proverbs 4:23", "Keep your heart with all diligence, for out of it is the wellspring of life."],
+  ["Proverbs 5:21", "For the ways of man are before Yahweh's eyes. He examines all his paths."],
+  ["Proverbs 6:6", "Go to the ant, you sluggard. Consider her ways, and be wise."],
+  ["Proverbs 7:2", "Keep my commandments and live! Guard my teaching as the apple of your eye."],
+  ["Proverbs 8:11", "For wisdom is better than rubies. All the things that may be desired can't be compared to it."],
+  ["Proverbs 9:10", "The fear of Yahweh is the beginning of wisdom. The knowledge of the Holy One is understanding."],
+  ["Proverbs 10:4", "He becomes poor who works with a lazy hand, but the hand of the diligent brings wealth."],
+  ["Proverbs 11:25", "The liberal soul shall be made fat. He who waters shall be watered also himself."],
+  ["Proverbs 12:11", "He who tills his land shall have plenty of bread, but he who chases fantasies is void of understanding."],
+  ["Proverbs 13:11", "Wealth gained dishonestly dwindles away, but he who gathers by hand makes it grow."],
+  ["Proverbs 14:23", "In all hard work there is profit, but the talk of the lips leads only to poverty."],
+  ["Proverbs 15:1", "A gentle answer turns away wrath, but a harsh word stirs up anger."],
+  ["Proverbs 16:3", "Commit your deeds to Yahweh, and your plans shall succeed."],
+  ["Proverbs 17:22", "A cheerful heart makes good medicine, but a crushed spirit dries up the bones."],
+  ["Proverbs 18:10", "Yahweh's name is a strong tower: the righteous run to him, and are safe."],
+  ["Proverbs 19:21", "There are many plans in a man's heart, but Yahweh's counsel will prevail."],
+  ["Proverbs 20:13", "Don't love sleep, lest you come to poverty. Open your eyes, and you shall be satisfied with bread."],
+  ["Proverbs 21:5", "The plans of the diligent surely lead to profit; and everyone who is hasty surely rushes to poverty."],
+  ["Proverbs 22:7", "The rich rule over the poor. The borrower is servant to the lender."],
+  ["Proverbs 23:4", "Don't weary yourself to be rich. In your wisdom, show restraint."],
+  ["Proverbs 24:16", "For a righteous man falls seven times, and rises up again; but the wicked are overthrown by calamity."],
+  ["Proverbs 25:28", "Like a city that is broken down and without walls is a man whose spirit is without restraint."],
+  ["Proverbs 26:12", "Do you see a man wise in his own eyes? There is more hope for a fool than for him."],
+  ["Proverbs 27:17", "Iron sharpens iron; so a man sharpens his friend's countenance."],
+  ["Proverbs 28:13", "He who conceals his sins doesn't prosper, but whoever confesses and renounces them finds mercy."],
+  ["Proverbs 29:18", "Where there is no revelation, the people cast off restraint; but one who keeps the law is blessed."],
+  ["Proverbs 30:5", "Every word of God is flawless. He is a shield to those who take refuge in him."],
+  ["Proverbs 31:25", "Strength and dignity are her clothing. She laughs at the time to come."],
 ];
 function psalmFor(day: string) {
-  const n = Math.floor(Date.parse(day + "T12:00:00Z") / 864e5);
-  const [ref, text] = PSALMS[((n % PSALMS.length) + PSALMS.length) % PSALMS.length];
+  const [ref, text] = PROVERBS[(Number(day.slice(8, 10)) || 1) - 1];
   return { ref, text, version: "WEB" };
 }
 
 const COS_TASK: Record<string, { title: (d: string) => string; task: string }> = {
-  briefing: { title: (d) => "☀️ Morning briefing · " + d, task: "Morning briefing. Sections: Today's shift (and tomorrow's in one line; if calendar not connected say so) · Money (safe to spend, any card due within 7 days) · Today's plan (gym day? weigh-in reminder if not logged, bedtime) · Rules relevant today only (on work days remind to log cash tips) · Sunday only: CFO review at 5:45pm. End with **The one thing today:**. Also add \"prayer\": a short, sincere first-person prayer (2 sentences, under 40 words) inspired by todays_psalm and Jack's actual day (shift, money, gym, goals); warm, humble, not preachy." },
+  briefing: { title: (d) => "☀️ Morning briefing · " + d, task: "Morning briefing. Sections: Today's shift (and tomorrow's in one line; if calendar not connected say so) · Money (safe to spend, any card due within 7 days) · Today's plan (gym day? weigh-in reminder if not logged, bedtime) · Rules relevant today only (on work days remind to log cash tips) · Sunday only: CFO review at 5:45pm. End with **The one thing today:**. Also add \"prayer\": a short, sincere first-person prayer (2 sentences, under 40 words) inspired by todays_proverb and Jack's actual day (shift, money, gym, goals); warm, humble, not preachy." },
   spending: { title: (d) => "💳 Daily spending · " + d, task: "Daily spending check. Today's purchases with total; this week's total and top 2 categories vs monthly budget; checking available and savings (warn if checking < $100); anything to check (>$100, fees, duplicates, new subscriptions, any DoorDash). End with a one-line reminder to tell Jarvis about cash/Venmo/Zelle spending." },
   cfo: { title: (d) => "🧾 Sunday CFO review · " + d, task: "Weekly CFO review. Cash (each account; warn if checking < $100 before payday) · Spending this week vs last week, top 3 categories vs budget · Cards sorted by APR high→low with balance, APR (Citi 0% promo), minimum, due date, total owed; flag due within 10 days · Subscriptions to check · Goals progress in order · Debt plan next step. End with **The one money move this week:**." },
   monday: { title: (d) => "📅 Monday review · " + d, task: "Monday review (revenue + relationships). Last week's money from logged shifts (shifts, sales, tips, tip-out, take-home, avg tip %) · This week's shifts from the calendar (day, time, section) and days working vs goal of 4 (suggest picking one up if under) · People: birthdays within 21 days (days left + 2-3 gift ideas, ask budget), one family member to reach out to with a simple idea, one small thing for Briana · Job search reminder only if active. End with **Money move** and **People move** for the week." },
