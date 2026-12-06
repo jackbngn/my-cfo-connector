@@ -341,7 +341,7 @@ function armIdle(){clearTimeout(idleT);if(mode==='chat')idleT=setTimeout(functio
 function build(){rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang='en-US';
   rec.onstart=function(){if(!busy&&state!=='speaking')setState(mode==='standby'?'standby':'listening',mode==='standby'?'Say "Jarvis" when you need me.':'Go ahead, I\\'m listening.')};
   rec.onresult=function(ev){var fin2='',int2='';for(var i=ev.resultIndex;i<ev.results.length;i++){var r=ev.results[i];if(r.isFinal)fin2+=' '+r[0].transcript;else int2+=r[0].transcript}
-    if(state==='speaking'||state==='thinking'){var heard=(fin2+' '+int2).trim();if(!heard||isEcho(heard))return;if(state==='thinking'||heard.split(/\\s+/).length<2){if(state==='speaking')return;return}
+    if(state==='speaking'||state==='thinking'){var heard=(fin2+' '+int2).trim();var named=/\\bjarvis\\b/i.test(heard)&&!/\\bjarvis\\b/i.test(saying||'');if(named&&state==='speaking'){interrupted=true;stopSpeak();busy=false;saying='';buf='';interim='';setState('listening','Yes?');return}if(!heard||isEcho(heard))return;if(state==='thinking'||heard.split(/\\s+/).length<2){if(state==='speaking')return;return}
       interrupted=true;stopSpeak();busy=false;setState('listening','Go ahead.')}
     buf+=fin2;interim=int2;
     var shown=(buf+' '+interim).trim();if(mode==='chat'&&shown){you.textContent='\\u201c'+shown+'\\u201d'}clearTimeout(silT);silT=setTimeout(flush,1250);armIdle()};
@@ -350,13 +350,14 @@ function build(){rec=new SR();rec.continuous=true;rec.interimResults=true;rec.la
 function flush(){var t=(buf+' '+interim).trim();buf='';interim='';if(!t||busy)return;
   if(mode==='standby'){var m=t.match(/\\b(?:hey |ok |okay )?jarvis\\b[,.!?]?\\s*(.*)$/i);if(!m)return;mode='chat';t=m[1].trim();
     if(!t){stopRec();setState('speaking');speak('Yes?',function(){startRec();setState('listening','Go ahead.')});return}}
+  t=t.replace(/^(hey |ok |okay )?jarvis[,.!?]?\\s*/i,'');if(!t){setState('listening','Yes?');return}
   if(/^(stop listening|goodbye|bye jarvis|that's all|thats all|go to sleep)\\.?$/i.test(t)){end('Talk soon.');return}
   if(/^(show |open )?(my )?(updates|briefing|reports?)\\.?$/i.test(t)){openSheet();return}
   ask(t)}
 function ask(t){busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='\\u201c'+t+'\\u201d';say.textContent='';clear($('vis'));setState('thinking','');
   history.push({role:'user',content:t});history=history.slice(-20);
   api('/jarvis/chat',{body:{messages:history}}).then(function(j){var a=String((j&&j.text)||'Sorry, I lost that one.');history.push({role:'assistant',content:a});try{sessionStorage.setItem('jv_hist',JSON.stringify(history))}catch(e){}
-    say.textContent=a;renderVisuals(j&&j.visuals);if(j&&j.changed)loadState();saying=a;setState('speaking','Talk or tap anywhere to cut in.');startRec();speak(a,function(){saying='';if(interrupted){interrupted=false;return}after()})})
+    say.textContent=a;renderVisuals(j&&j.visuals);if(j&&j.changed)loadState();saying=a;setState('speaking','Say "Jarvis" or tap to cut in.');startRec();speak(a,function(){saying='';if(interrupted){interrupted=false;return}after()})})
   .catch(function(){say.textContent='I lost the connection. Say that again?';after()})}
 function after(){busy=false;if(!active){setState('off','Tap the core to wake me.');return}setState(mode==='standby'?'standby':'listening',mode==='standby'?'Say "Jarvis" when you need me.':'Go ahead.');startRec();armIdle()}
 
