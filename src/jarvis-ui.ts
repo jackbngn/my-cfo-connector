@@ -309,7 +309,7 @@ function speakLocal(text,done){if(!('speechSynthesis' in window)){done&&done();r
   speechSynthesis.cancel();var u=utter(text),fin=false,started=false;var finish=function(){if(fin)return;fin=true;done&&done()};
   u.onstart=function(){started=true;voiceOk=true};u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);
   if(!voiceOk)setTimeout(function(){if(!started&&!fin){try{speechSynthesis.cancel()}catch(e){};pendingSay=text;hint.textContent='Tap anywhere once to turn on my voice.';finish()}},1500)}
-document.addEventListener('pointerdown',function(){if(voiceOk)return;if(pendingAudio){var pa=pendingAudio;pendingAudio=null;pendingSay=null;stopRec();setState('speaking','');pa.onended=function(){if(active&&!busy){setState(mode==='standby'?'standby':'listening','Go ahead.');startRec()}};pa.play().then(function(){voiceOk=true}).catch(function(){});return}if(!('speechSynthesis' in window))return;var t=pendingSay||' ';pendingSay=null;var u=utter(t);
+document.addEventListener('pointerdown',function(e){if(state==='speaking'&&voiceOk&&!(e.target&&e.target.closest&&e.target.closest('input,button,a,form,.sheet'))){interrupted=true;stopSpeak();busy=false;saying='';setState('listening','Go ahead.');startRec();return}if(voiceOk)return;if(pendingAudio){var pa=pendingAudio;pendingAudio=null;pendingSay=null;stopRec();setState('speaking','');pa.onended=function(){if(active&&!busy){setState(mode==='standby'?'standby':'listening','Go ahead.');startRec()}};pa.play().then(function(){voiceOk=true}).catch(function(){});return}if(!('speechSynthesis' in window))return;var t=pendingSay||' ';pendingSay=null;var u=utter(t);
   u.onstart=function(){voiceOk=true;if(t.trim()){stopRec();setState('speaking','')}};u.onend=u.onerror=function(){if(active&&!busy){setState(mode==='standby'?'standby':'listening','Go ahead.');startRec()}};speechSynthesis.speak(u)},true);
 function isEcho(h){if(!saying)return false;var said=' '+saying.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\\s+/g,' ')+' ';var w=h.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\\s+/).filter(function(x){return x.length>1});var fresh=w.filter(function(x){return said.indexOf(' '+x+' ')<0});return fresh.length<2}
 function stopRec(){paused=true;try{rec&&rec.abort()}catch(e){}}
@@ -333,13 +333,26 @@ function flush(){var t=(buf+' '+interim).trim();buf='';interim='';if(!t||busy)re
 function ask(t){busy=true;interrupted=false;jv.classList.add('active');clearTimeout(idleT);you.textContent='\\u201c'+t+'\\u201d';say.textContent='';setState('thinking','');
   history.push({role:'user',content:t});history=history.slice(-20);
   api('/jarvis/chat',{body:{messages:history}}).then(function(j){var a=String((j&&j.text)||'Sorry, I lost that one.');history.push({role:'assistant',content:a});try{sessionStorage.setItem('jv_hist',JSON.stringify(history))}catch(e){}
-    say.textContent=a;if(j&&j.changed)loadState();saying=a;setState('speaking','Talk anytime to cut in.');startRec();speak(a,function(){saying='';if(interrupted){interrupted=false;return}after()})})
+    say.textContent=a;if(j&&j.changed)loadState();saying=a;setState('speaking','Talk or tap anywhere to cut in.');startRec();speak(a,function(){saying='';if(interrupted){interrupted=false;return}after()})})
   .catch(function(){say.textContent='I lost the connection. Say that again?';after()})}
 function after(){busy=false;if(!active){setState('off','Tap the core to wake me.');return}setState(mode==='standby'?'standby':'listening',mode==='standby'?'Say "Jarvis" when you need me.':'Go ahead.');startRec();armIdle()}
+
+// ---------- Barge-in on speaker: echo-cancelled mic level ----------
+var vad={ctx:null,an:null,buf:null,base:0,n:0,loud:0,t:0};
+function vadStart(){if(vad.ctx||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}}).then(function(st){
+    var C=window.AudioContext||window.webkitAudioContext;if(!C)return;vad.ctx=new C();var src=vad.ctx.createMediaStreamSource(st);vad.an=vad.ctx.createAnalyser();vad.an.fftSize=1024;src.connect(vad.an);vad.buf=new Float32Array(vad.an.fftSize);
+    setInterval(vadTick,50)}).catch(function(){})}
+function vadLevel(){vad.an.getFloatTimeDomainData(vad.buf);var s=0;for(var i=0;i<vad.buf.length;i++)s+=vad.buf[i]*vad.buf[i];return Math.sqrt(s/vad.buf.length)}
+function vadTick(){if(!vad.an)return;if(vad.ctx.state==='suspended'){try{vad.ctx.resume()}catch(e){}}var l=vadLevel();
+  if(state!=='speaking'){vad.n=0;vad.loud=0;vad.base=0;return}
+  vad.n++;if(vad.n<=8){vad.base=Math.max(vad.base,l);return}
+  var th=Math.max(vad.base*2.2,0.035);if(l>th){vad.loud++}else{vad.loud=Math.max(0,vad.loud-1)}
+  if(vad.loud>=5){vad.loud=0;interrupted=true;stopSpeak();busy=false;saying='';setState('listening','Go ahead.')}}
 function begin(){if(!SR){setState('off','Voice needs Safari on iPhone or Chrome on your Mac. You can still type below.');return}
   active=true;mode=$('wake').getAttribute('aria-pressed')==='true'?'standby':'chat';if(!rec)build();
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){wakeLock=w}).catch(function(){})}catch(e){}
-  startRec();armIdle()}
+  startRec();armIdle();vadStart()}
 function end(msg){active=false;clearTimeout(idleT);clearTimeout(silT);stopRec();try{wakeLock&&wakeLock.release()}catch(e){}
   if(msg){setState('speaking','');speak(msg,function(){setState('off','Tap the core to wake me.')})}else{stopSpeak();setState('off','Tap the core to wake me.')}}
 orb.addEventListener('click',function(){if(!active){begin();return}if(state==='speaking'){stopSpeak();after();return}if(state==='standby'){mode='chat';setState('listening','Go ahead.');armIdle()}});
