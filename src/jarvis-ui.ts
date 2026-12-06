@@ -51,7 +51,7 @@ body[data-tab=money] .view[data-v=money],body[data-tab=work] .view[data-v=work],
 .chips button{font-size:12.5px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;min-height:44px}
 .chips button small{color:var(--mut);font-size:11px}
 svg.ch{width:100%;height:auto;display:block}
-.sh{display:grid;grid-template-columns:6.2em minmax(0,1fr) minmax(0,1fr) auto;white-space:nowrap;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums}.sh:last-child{border:0}
+.sh{display:grid;grid-template-columns:5.6em repeat(3,minmax(0,1fr)) auto;white-space:nowrap;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums}.sh:last-child{border:0}
 .sh.hd{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;padding-top:0}
 .rings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
 .ring{text-align:center;font-size:11.5px;color:var(--mut)}.ring b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -287,7 +287,7 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
    <div class="wsec"><div class="seg" role="tablist" aria-label="Shifts"><button type="button" role="tab" id="tabUp" aria-selected="true">Upcoming</button><button type="button" role="tab" id="tabRe" aria-selected="false">Recent</button><small id="upSub"></small></div>
     <div id="paneUp"><div id="upList" class="mut">Loading…</div></div>
     <div id="paneRe" hidden><div id="shList" class="mut">Loading…</div></div></div>
-   <div class="wsec"><h2>Tips per shift <small>last 10</small></h2><div id="shChart" class="mut">Loading…</div></div>
+   <div class="wsec"><h2>Card vs cash tips <small>last 10 shifts</small></h2><div id="shChart" class="mut">Loading…</div></div>
    <details class="wlog"><summary>Log a shift</summary>
     <form id="shiftForm" class="form2"><label>Date<input id="sfDate" type="date"></label><label>Sales<input id="sfSales" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>Card tips<input id="sfCard" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>Cash tips<input id="sfCash" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label><button class="pri">Log shift</button></form>
     <p class="msg" id="sfMsg" aria-live="polite"></p></details>
@@ -376,22 +376,23 @@ function loadMoney(fresh){api('/jarvis/api/money'+(fresh?'?fresh=1':'')).then(fu
 
 // ---------- State: work, training, tasks ----------
 var S=null;
-function stacked(box,rows){var W=320,H=120,n=rows.length,bw=W/n,mx=Math.max.apply(null,rows.map(function(r){return r.tips}).concat([1]));var s=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+16),'class':'ch',role:'img','aria-label':'Tips per shift: take-home and tip-out'});
-  rows.forEach(function(r,i){var x=i*bw+bw*.16,w=bw*.68,ht=(r.tips/mx)*(H-16),hn=(Math.max(0,r.net)/mx)*(H-16);
-    var a=svgEl('rect',{x:x,y:H-ht,width:w,height:ht,rx:3,fill:'rgba(139,123,255,.30)'});var t1=svgEl('title',{});t1.textContent=r.date+': tips '+money(r.tips)+', tip-out '+money(r.tipout||r.tips-r.net);a.append(t1);s.append(a);
-    var b=svgEl('rect',{x:x,y:H-hn,width:w,height:hn,rx:3,fill:'#8b7bff'});var t2=svgEl('title',{});t2.textContent=r.date+': take-home '+money(r.net);b.append(t2);s.append(b);
-    var tv=svgEl('text',{x:x+w/2,y:H-ht-3,'text-anchor':'middle','font-size':8.5,fill:'#c9dcea'});tv.textContent='$'+Math.round(r.tips);s.append(tv);
-    var nv=svgEl('text',{x:x+w/2,y:H-hn+10,'text-anchor':'middle','font-size':8,fill:'#0b0f19','font-weight':700});if(hn>14){nv.textContent='$'+Math.round(r.net);s.append(nv)}
+function stacked(box,rows){var W=320,H=120,n=rows.length,bw=W/n,mx=Math.max.apply(null,rows.map(function(r){return r.card+r.cash}).concat([1]));var s=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+16),'class':'ch',role:'img','aria-label':'Card tips and cash tips per shift'});
+  rows.forEach(function(r,i){var x=i*bw+bw*.16,w=bw*.68,hc=(r.card/mx)*(H-16),hk=(r.cash/mx)*(H-16);
+    var a=svgEl('rect',{x:x,y:H-hc,width:w,height:hc,rx:3,fill:'#8b7bff'});var t1=svgEl('title',{});t1.textContent=r.date+': card tips '+money(r.card);a.append(t1);s.append(a);
+    var b=svgEl('rect',{x:x,y:H-hc-hk,width:w,height:hk,rx:3,fill:'#5cf2b8'});var t2=svgEl('title',{});t2.textContent=r.date+': cash tips '+money(r.cash);b.append(t2);s.append(b);
+    if(hc>13){var cv=svgEl('text',{x:x+w/2,y:H-hc+10,'text-anchor':'middle','font-size':8,fill:'#0b0f19','font-weight':700});cv.textContent='$'+Math.round(r.card);s.append(cv)}
+    if(hk>13){var kv2=svgEl('text',{x:x+w/2,y:H-hc-hk+10,'text-anchor':'middle','font-size':8,fill:'#04121f','font-weight':700});kv2.textContent='$'+Math.round(r.cash);s.append(kv2)}
+    var tv=svgEl('text',{x:x+w/2,y:H-hc-hk-3,'text-anchor':'middle','font-size':8.5,fill:'#c9dcea'});tv.textContent='$'+Math.round(r.card+r.cash);s.append(tv);
     var l=svgEl('text',{x:x+w/2,y:H+12,'text-anchor':'middle','font-size':8.5,fill:'#8796ab'});l.textContent=r.date.slice(5).replace('-','/');s.append(l)});
   box.append(s)}
 function renderWork(W){$('wkNet').textContent=money(W.week.net);$('wkSub').textContent=W.week.shifts+' shift'+(W.week.shifts===1?'':'s');
-  var wi=clear($('wkInfo'));wi.append(el('div','tipsub','Before tip-out '+money(W.week.tips||0)));miniBar(wi,[{v:W.week.net,c:W.week.net>=1000?'#5cf2b8':'#8b7bff'}],1000,{l:Math.round(Math.min(1,W.week.net/1000)*100)+'% of $1,000',r:W.week.net>=1000?'Goal hit':money0(1000-W.week.net)+' to go'});wi.append(kv('Sales',money0(W.week.sales)),kv('Tip-out (6%)','-'+money0((W.week.tips||0)-W.week.net)),kv('Avg tip',W.week.tip_pct?W.week.tip_pct+'%':'—'),kv('Goal $1,000',W.week.net>=1000?'hit':money0(1000-W.week.net)+' to go',W.week.net>=1000?'ok':null));
+  var wi=clear($('wkInfo'));miniBar(wi,[{v:W.week.net,c:W.week.net>=1000?'#5cf2b8':'#8b7bff'}],1000,{l:Math.round(Math.min(1,W.week.net/1000)*100)+'% of $1,000',r:W.week.net>=1000?'Goal hit':money0(1000-W.week.net)+' to go'});wi.append(kv('Sales',money0(W.week.sales)),kv('Card tips',money0(W.week.card||0)),kv('Cash tips',money0(W.week.cash||0)),kv('Tip-out (6%)','-'+money0((W.week.tips||0)-W.week.net)),kv('Avg tip',W.week.tip_pct?W.week.tip_pct+'%':'—'),kv('Goal $1,000',W.week.net>=1000?'hit':money0(1000-W.week.net)+' to go',W.week.net>=1000?'ok':null));
   $('ppNet').textContent=money(W.pay_period.net);$('ppSub').textContent=dShort(W.pay_period.start).split(', ')[1]+'–'+dShort(W.pay_period.end).split(', ')[1];
-  var pi=clear($('ppInfo'));pi.append(el('div','tipsub','Before tip-out '+money(W.pay_period.tips||0)));var ps=new Date(W.pay_period.start+'T12:00:00'),pe=new Date(W.pay_period.end+'T12:00:00');var frac=Math.max(0,Math.min(1,(Date.now()-ps.getTime())/(pe.getTime()-ps.getTime()+864e5)));miniBar(pi,[{v:frac,c:'#8b7bff'}],1,{l:'Period '+Math.round(frac*100)+'% done',r:'Payday '+dShort(W.pay_period.payday).split(', ')[1]});pi.append(kv('Shifts',String(W.pay_period.shifts)));
+  var pi=clear($('ppInfo'));var ps=new Date(W.pay_period.start+'T12:00:00'),pe=new Date(W.pay_period.end+'T12:00:00');var frac=Math.max(0,Math.min(1,(Date.now()-ps.getTime())/(pe.getTime()-ps.getTime()+864e5)));miniBar(pi,[{v:frac,c:'#8b7bff'}],1,{l:'Period '+Math.round(frac*100)+'% done',r:'Payday '+dShort(W.pay_period.payday).split(', ')[1]});pi.append(kv('Shifts',String(W.pay_period.shifts)),kv('Card tips',money0(W.pay_period.card||0)),kv('Cash tips',money0(W.pay_period.cash||0)));
   var rec=W.recent.slice(0,10).reverse();var ch=clear($('shChart'));if(rec.length){stacked(ch,rec);
-    var av=rec.reduce(function(a,r){return a+r.net},0)/rec.length;var avT=rec.reduce(function(a,r){return a+r.tips},0)/rec.length;var lg=el('div','lg');[['#8b7bff','Take-home'],['rgba(139,123,255,.30)','Tip-out (6%)']].forEach(function(x){var sp=el('span');var d=el('i');d.style.background=x[0];sp.append(d,document.createTextNode(x[1]));lg.append(sp)});ch.append(lg,el('p','det','Avg per shift: '+money0(avT)+' tips, '+money0(av)+' take-home.'))}else ch.textContent='No shifts yet.';
-  var sl=clear($('shList'));var hd=el('div','sh hd');['Date','Sales','Tips','Take-home'].forEach(function(x){hd.append(el('span',null,x))});sl.append(hd);
-  W.recent.slice(0,6).forEach(function(r){var row=el('div','sh');var tc=el('span');tc.append(document.createTextNode(money0(r.tips)));tc.append(el('small','mut',' '+r.pct+'%'));row.append(el('span','mut',dShort(r.date)),el('span',null,money0(r.sales)),tc,el('b',null,money(r.net)));sl.append(row)})}
+    var avC=rec.reduce(function(a,r){return a+r.card},0)/rec.length;var avK=rec.reduce(function(a,r){return a+r.cash},0)/rec.length;var lg=el('div','lg');[['#8b7bff','Card tips'],['#5cf2b8','Cash tips']].forEach(function(x){var sp=el('span');var d=el('i');d.style.background=x[0];sp.append(d,document.createTextNode(x[1]));lg.append(sp)});ch.append(lg,el('p','det','Avg per shift: '+money0(avC)+' card, '+money0(avK)+' cash.'))}else ch.textContent='No shifts yet.';
+  var sl=clear($('shList'));var hd=el('div','sh hd');['Date','Sales','Card','Cash','Take-home'].forEach(function(x){hd.append(el('span',null,x))});sl.append(hd);
+  W.recent.slice(0,6).forEach(function(r){var row=el('div','sh');row.append(el('span','mut',dShort(r.date)),el('span',null,money0(r.sales)),el('span',null,money0(r.card)),el('span',null,money0(r.cash)),el('b',null,money(r.net)));sl.append(row)})}
 var WT={minT:0,n:0,v:0,last:0,ready:false,init:165};
 function wtUpd(){var wr=$('wrul');var tt=WT.minT+Math.round(wr.scrollLeft/10);WT.v=tt/10;$('wtBig').textContent=WT.v.toFixed(1);var d=WT.last?WT.v-WT.last:0;$('wtDelta').textContent=WT.last?((d>0.04?'+':'')+d.toFixed(1)):''}
 function wtSet(v){var wr=$('wrul');var tt=Math.max(WT.minT,Math.min(WT.minT+WT.n-1,Math.round(v*10)));wr.scrollLeft=(tt-WT.minT)*10;wtUpd()}
@@ -491,7 +492,7 @@ function findReport(kind){var L=(S&&S.reports)||[];for(var i=0;i<L.length;i++){i
 function repActions(c,r){if(r.kind!=='checkin')return;var row=S&&S.work&&(S.work.recent||[]).filter(function(x){return x.date===r.date})[0];
   var sh=S&&S.schedule&&(S.schedule.events||[]).filter(function(e){return e.date===r.date&&e.shift})[0];
   if(sh){var info=el('div','ciInfo');info.append(el('b',null,t12(sh.start)+'–'+t12(sh.end)),el('span',null,(sh.hours?sh.hours+'h · ':'')+(sh.note||'').replace(/^Server\\s*\\|\\s*/i,'Section ')));c.append(info)}
-  if(row){var g=el('div','bStats');[['Sales',money0(row.sales),''],['Tips',money0(row.tips),(row.pct||0)+'%'],['Take-home',money(row.net),'after 6% tip-out']].forEach(function(x){var t=el('div','bStat');t.style.setProperty('--h','92,242,184');t.append(el('small',null,x[0]),el('b',null,x[1]));if(x[2])t.append(el('span',null,x[2]));g.append(t)});c.append(g);c.append(el('div','ciDone','✓ Logged'));return}
+  if(row){var g=el('div','bStats');[['Sales',money0(row.sales),''],['Card tips',money0(row.card||0),''],['Cash tips',money0(row.cash||0),(row.pct||0)+'% total'],['Take-home',money(row.net),'after 6% tip-out']].forEach(function(x){var t=el('div','bStat');t.style.setProperty('--h','92,242,184');t.append(el('small',null,x[0]),el('b',null,x[1]));if(x[2])t.append(el('span',null,x[2]));g.append(t)});c.append(g);c.append(el('div','ciDone','✓ Logged'));return}
   var f=el('form','ciForm');var mk=function(lbl,ph){var l=el('label');l.append(el('span',null,lbl));var i=el('input');i.type='number';i.step='0.01';i.inputMode='decimal';i.placeholder=ph;l.append(i);f.append(l);return i};
   var iS=mk('Sales','0.00'),iC=mk('Card tips','0.00'),iK=mk('Cash tips','0.00');var b=el('button','pri','Log shift');b.type='submit';f.append(b);var msg=el('p','msg');
   f.onsubmit=function(e){e.preventDefault();var v=[iS,iC,iK].map(function(i){return parseFloat(i.value)||0});if(!v[0]){msg.className='msg bad';msg.textContent='Add your sales.';return}b.disabled=true;msg.className='msg';msg.textContent='Saving…';

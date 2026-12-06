@@ -236,13 +236,13 @@ function shiftStats(shifts: Shift[]) {
     });
   const ws = weekStart(today);
   const pp = payPeriod(today);
-  const sum = (list: typeof rows, k: "net" | "sales" | "tips") => Math.round(list.reduce((a, r) => a + r[k], 0) * 100) / 100;
+  const sum = (list: typeof rows, k: "net" | "sales" | "tips" | "card" | "cash") => Math.round(list.reduce((a, r) => a + r[k], 0) * 100) / 100;
   const week = rows.filter((r) => r.date >= ws && r.date <= today);
   const period = rows.filter((r) => r.date >= pp.start && r.date <= pp.end);
   return {
     recent: rows.slice(-14).reverse(),
-    week: { start: ws, shifts: week.length, sales: sum(week, "sales"), tips: sum(week, "tips"), net: sum(week, "net"), tip_pct: sum(week, "sales") ? Math.round((sum(week, "tips") / sum(week, "sales")) * 1000) / 10 : 0, goal: 1000 },
-    pay_period: { ...pp, shifts: period.length, sales: sum(period, "sales"), tips: sum(period, "tips"), net: sum(period, "net") },
+    week: { start: ws, shifts: week.length, sales: sum(week, "sales"), tips: sum(week, "tips"), card: sum(week, "card"), cash: sum(week, "cash"), net: sum(week, "net"), tip_pct: sum(week, "sales") ? Math.round((sum(week, "tips") / sum(week, "sales")) * 1000) / 10 : 0, goal: 1000 },
+    pay_period: { ...pp, shifts: period.length, sales: sum(period, "sales"), tips: sum(period, "tips"), card: sum(period, "card"), cash: sum(period, "cash"), net: sum(period, "net") },
   };
 }
 
