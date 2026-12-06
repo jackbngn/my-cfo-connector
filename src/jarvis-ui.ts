@@ -294,7 +294,7 @@ function pickVoice(){var vs=speechSynthesis.getVoices();var pref=['Daniel','Goog
   for(var i=0;i<pref.length;i++){for(var j=0;j<vs.length;j++){if(vs[j].name.indexOf(pref[i])===0)return vs[j]}}
   for(var k=0;k<vs.length;k++){if(/en-GB/i.test(vs[k].lang))return vs[k]}for(var m=0;m<vs.length;m++){if(/^en/i.test(vs[m].lang))return vs[m]}return null}
 if('speechSynthesis' in window){voice=pickVoice();speechSynthesis.onvoiceschanged=function(){voice=pickVoice()}}
-function utter(t){var u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.rate=1.04;u.pitch=0.95;return u}
+function utter(t){if(!voice&&'speechSynthesis' in window)voice=pickVoice();var u=new SpeechSynthesisUtterance(t);u.lang='en-GB';if(voice)u.voice=voice;u.rate=1.04;u.pitch=0.95;return u}
 var audio=null,elOk=true,ttsNoted=false;
 function ttsNote(m){if(ttsNoted)return;ttsNoted=true;var n=$('status');if(n)n.textContent=m}
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}if(audio){try{audio.pause()}catch(e){}audio=null}}
@@ -311,7 +311,7 @@ function speakLocal(text,done){if(!('speechSynthesis' in window)){done&&done();r
   if(!voiceOk)setTimeout(function(){if(!started&&!fin){try{speechSynthesis.cancel()}catch(e){};pendingSay=text;hint.textContent='Tap anywhere once to turn on my voice.';finish()}},1500)}
 document.addEventListener('pointerdown',function(){if(voiceOk)return;if(pendingAudio){var pa=pendingAudio;pendingAudio=null;pendingSay=null;stopRec();setState('speaking','');pa.onended=function(){if(active&&!busy){setState(mode==='standby'?'standby':'listening','Go ahead.');startRec()}};pa.play().then(function(){voiceOk=true}).catch(function(){});return}if(!('speechSynthesis' in window))return;var t=pendingSay||' ';pendingSay=null;var u=utter(t);
   u.onstart=function(){voiceOk=true;if(t.trim()){stopRec();setState('speaking','')}};u.onend=u.onerror=function(){if(active&&!busy){setState(mode==='standby'?'standby':'listening','Go ahead.');startRec()}};speechSynthesis.speak(u)},true);
-function isEcho(h){if(!saying)return false;var said=saying.toLowerCase().replace(/[^a-z0-9 ]/g,' ');var w=h.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\\s+/).filter(function(x){return x.length>2});if(!w.length)return true;var hit=w.filter(function(x){return said.indexOf(x)>=0}).length;return hit/w.length>=0.6}
+function isEcho(h){if(!saying)return false;var said=' '+saying.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\\s+/g,' ')+' ';var w=h.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\\s+/).filter(function(x){return x.length>1});var fresh=w.filter(function(x){return said.indexOf(' '+x+' ')<0});return fresh.length<2}
 function stopRec(){paused=true;try{rec&&rec.abort()}catch(e){}}
 function startRec(){if(!active||!rec)return;paused=false;try{rec.start()}catch(e){}}
 function armIdle(){clearTimeout(idleT);if(mode==='chat')idleT=setTimeout(function(){if(active&&!busy&&state==='listening'){mode='standby';setState('standby','Say "Jarvis" when you need me.')}},60000)}
