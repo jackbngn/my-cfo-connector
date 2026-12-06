@@ -23,7 +23,7 @@ import {
   removeItem,
   spendingSummary,
 } from "./plaid";
-import { doAction, handleJarvis, money as jarvisMoney, postReport, state as jarvisState } from "./jarvis";
+import { doAction, handleJarvis, money as jarvisMoney, postReport, runChief, state as jarvisState } from "./jarvis";
 
 export interface Env {
   OAUTH_KV: KVNamespace;
@@ -503,5 +503,9 @@ export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const origin = new URL(request.url).origin.toLowerCase();
     return providerFor(origin).fetch(request, env, ctx);
+  },
+  // Chief of Staff: wakes every 15 minutes and runs whatever is due (Pacific time).
+  scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(runChief(env as any).catch(() => {}));
   },
 };
