@@ -50,7 +50,7 @@ body[data-tab=money] .view[data-v=money],body[data-tab=work] .view[data-v=work],
 .chips button{font-size:12.5px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;min-height:44px}
 .chips button small{color:var(--mut);font-size:11px}
 svg.ch{width:100%;height:auto;display:block}
-.sh{display:grid;grid-template-columns:4.8em minmax(0,1fr) 3.6em auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums}.sh:last-child{border:0}
+.sh{display:grid;grid-template-columns:6.2em minmax(0,1fr) minmax(0,1fr) auto;white-space:nowrap;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums}.sh:last-child{border:0}
 .sh.hd{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;padding-top:0}
 .rings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
 .ring{text-align:center;font-size:11.5px;color:var(--mut)}.ring b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -160,6 +160,40 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
 @media(max-width:899px){.hudwrap{margin:26px 0 22px}.top form{margin-left:auto}.dock{flex-wrap:wrap}.dock input{flex:1 1 100%}.dock button{flex:1}}
 .gauge svg{text-transform:none}
 @media(min-width:900px){.dock button{flex:none}}
+
+/* ===== cards v2: section tint, HUD corners, mini bars ===== */
+.view[data-v=money]{--tint:90,216,255}.view[data-v=work]{--tint:139,123,255}.view[data-v=food]{--tint:92,242,184}.view[data-v=tasks]{--tint:255,181,71}
+.view .card{position:relative;background:radial-gradient(120% 90% at 0% 0%,rgba(var(--tint),.11),transparent 55%) padding-box,linear-gradient(180deg,rgba(17,26,41,.94),rgba(10,15,25,.94)) padding-box,linear-gradient(155deg,rgba(var(--tint),.55),rgba(var(--tint),.10) 35%,rgba(140,200,255,.05) 70%,rgba(var(--tint),.25)) border-box}
+.view .card::before,.view .card::after{content:"";position:absolute;width:12px;height:12px;pointer-events:none;border-color:rgba(var(--tint),.85);border-style:solid;border-width:0}
+.view .card::before{top:7px;left:7px;border-top-width:1.5px;border-left-width:1.5px;border-top-left-radius:4px}
+.view .card::after{bottom:7px;right:7px;border-bottom-width:1.5px;border-right-width:1.5px;border-bottom-right-radius:4px}
+.vh::before{background:rgb(var(--tint))}
+.view .tiles .card .big{color:rgb(var(--tint));text-shadow:none}
+.view .tiles .card:nth-child(n+2) .big{color:var(--ink)}
+.mb{position:relative;height:7px;border-radius:4px;background:rgba(140,200,255,.10);overflow:hidden;display:flex;margin:9px 0 2px}
+.mb i{display:block;height:100%}
+.mb .mk{position:absolute;top:-3px;bottom:-3px;width:2px;background:#e9f4ff;border-radius:1px;opacity:.85}
+.mbl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:4px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--mut);margin-top:6px}.lg span{display:inline-flex;align-items:center;gap:5px}.lg i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.card h2 svg{vertical-align:-2px;margin-right:6px;opacity:.85}
+.work1 .w2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.work1 .w2>div+div{padding-left:16px;border-left:1px solid var(--line)}
+.work1 .w2 .big{color:rgb(var(--tint))}.work1 .w2>div+div .big{color:var(--ink)}
+.wsec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.wlog{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.wlog summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;background:rgba(var(--tint),.16);border:1px solid rgba(var(--tint),.45);font-weight:650;color:#e3ddff}
+.wlog summary::-webkit-details-marker{display:none}.wlog summary::before{content:"+";font-size:18px;line-height:1}.wlog[open] summary::before{content:"–"}
+.wlog form{margin-top:10px}
+@media(max-width:899px){.work1 .big{font-size:24px}.work1 .w2{gap:12px}.work1 .w2>div+div{padding-left:12px}.work1 .w2 h2 small{display:none}}
+.tipsub{font-size:12.5px;color:#b9b0ff;margin-top:2px;font-variant-numeric:tabular-nums}
+.card.wide{grid-column:1/-1}
+.ai1 .big{color:#d9b8ff}.ai1 .aiRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.ai1 .aiRow div{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:8px}.ai1 .aiRow b{display:block;font-family:var(--hud);font-size:15px;color:var(--ink);font-weight:600}.ai1 .aiRow span{font-size:11px;color:var(--mut)}.ai1 .ch{margin-top:10px}
+.debt1 #cards{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.dRow{padding:9px 0;border-bottom:1px solid var(--line)}.dRow:last-child{border:0}
+.dTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}.dTop b{font-family:var(--hud);font-weight:600;font-variant-numeric:tabular-nums}
+.dName{display:flex;align-items:center;gap:8px;min-width:0}.dNum{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;font-size:11px;font-style:normal;font-weight:700;color:#0b0f19;flex:none}
+.dTag{font-style:normal;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#0b0f19;background:#5ad8ff;border-radius:999px;padding:1px 7px}
+.dRow .mb{margin:7px 0 4px;height:5px}.dMeta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--mut)}
 </style></head><body data-tab="chat">
 <header class="top">
  <div><h1 id="greet">Jarvis</h1><p class="sub" id="status">Connecting…</p></div>
@@ -172,11 +206,11 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
   <div class="tiles">
    <div class="card"><h2>Safe to spend <small id="safeSub"></small></h2><div class="big" id="safeAmt">—</div><div class="det" id="safeInfo"></div></div>
    <div class="card"><h2>Budget left <small id="budSub"></small></h2><div class="big" id="budLeft">—</div><div class="det" id="budInfo"></div></div>
-   <div class="card"><h2>Cash</h2><div class="big" id="cashAmt">—</div><div class="det" id="cashList"></div></div>
-   <div class="card"><h2>Card debt</h2><div class="big" id="debtAmt">—</div><div class="det" id="debtInfo"></div></div>
+   <div class="card wide"><h2>Cash</h2><div class="big" id="cashAmt">—</div><div class="det" id="cashList"></div></div>
   </div>
   <div class="grid">
-   <div class="card"><h2>Cards <small>pay order</small></h2><div id="cards" class="mut">Loading…</div></div>
+   <div class="card debt1"><h2>Card debt <small>pay in this order</small></h2><div class="big" id="debtAmt">—</div><div class="det" id="debtInfo"></div><div id="cards" class="mut">Loading…</div></div>
+   <div class="card ai1"><h2>Claude usage <small id="aiSub">Jarvis brain</small></h2><div class="big" id="aiAmt">—</div><div class="det" id="aiInfo"></div><div id="aiChart" class="mut">Loading…</div></div>
    <div class="card"><h2>Budget by category</h2><div id="budList" class="mut">Loading…</div></div>
    <div class="card"><h2>Daily spending <small>30 days</small></h2><div id="trend" class="mut">Loading…</div></div>
    <div class="card"><h2>Goals</h2><div id="goals" class="mut">Loading…</div></div>
@@ -200,16 +234,16 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
 </section>
 <div class="side R">
  <section class="view" data-v="work" aria-label="Work"><div class="vh">Work</div>
-  <div class="tiles">
-   <div class="card"><h2>This week <small id="wkSub"></small></h2><div class="big" id="wkNet">—</div><div class="det" id="wkInfo"></div></div>
-   <div class="card"><h2>Pay period <small id="ppSub"></small></h2><div class="big" id="ppNet">—</div><div class="det" id="ppInfo"></div></div>
-  </div>
-  <div class="grid">
-   <div class="card"><h2>Log a shift</h2>
+  <div class="card work1">
+   <div class="w2">
+    <div><h2>Take-home this week <small id="wkSub"></small></h2><div class="big" id="wkNet">—</div><div class="det" id="wkInfo"></div></div>
+    <div><h2>Take-home pay period <small id="ppSub"></small></h2><div class="big" id="ppNet">—</div><div class="det" id="ppInfo"></div></div>
+   </div>
+   <div class="wsec"><h2>Tips per shift <small>last 10</small></h2><div id="shChart" class="mut">Loading…</div></div>
+   <div class="wsec"><h2>Recent shifts</h2><div id="shList" class="mut">Loading…</div></div>
+   <details class="wlog"><summary>Log a shift</summary>
     <form id="shiftForm" class="form2"><label>Date<input id="sfDate" type="date"></label><label>Sales<input id="sfSales" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>Card tips<input id="sfCard" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label><label>Cash tips<input id="sfCash" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label><button class="pri">Log shift</button></form>
-    <p class="msg" id="sfMsg" aria-live="polite"></p></div>
-   <div class="card"><h2>Take-home tips <small>last 10 shifts</small></h2><div id="shChart" class="mut">Loading…</div></div>
-   <div class="card"><h2>Recent shifts</h2><div id="shList" class="mut">Loading…</div></div>
+    <p class="msg" id="sfMsg" aria-live="polite"></p></details>
   </div>
  </section>
  <section class="view" data-v="food" aria-label="Training"><div class="vh">Training</div>
@@ -263,13 +297,16 @@ function bars(box,vals,labels,opts){opts=opts||{};var W=320,H=110,n=vals.length,
     if(opts.every&&i%opts.every===0||(!opts.every)){var l=svgEl('text',{x:i*bw+bw/2,y:H+12,'text-anchor':'middle','font-size':8.5,fill:'#8796ab'});l.textContent=labels[i];s.append(l)}
     if(opts.values&&v>0){var tv=svgEl('text',{x:i*bw+bw/2,y:H-h-3,'text-anchor':'middle','font-size':8.5,fill:'#c9dcea'});tv.textContent='$'+Math.round(v);s.append(tv)}});
   box.append(s)}
+var pal=['#ff7a7a','#ffb547','#8b7bff','#5ad8ff','#5cf2b8'];
+function miniBar(parent,segs,total,opts){opts=opts||{};var b=el('div','mb');var sum=0;segs.forEach(function(sg){var w=total>0?Math.max(0,Math.min(100,sg.v/total*100)):0;sum+=w;if(sum>100)w-=sum-100;var i=el('i');i.style.width=Math.max(0,w)+'%';i.style.background=sg.c;if(sg.t){i.title=sg.t}b.append(i)});
+  if(opts.mark!=null){var m=el('span','mk');m.style.left='calc('+Math.max(0,Math.min(100,opts.mark*100))+'% - 1px)';b.append(m)}parent.append(b);if(opts.l||opts.r){var l=el('div','mbl');l.append(el('span',null,opts.l||''),el('span',null,opts.r||''));parent.append(l)}}
 function renderMoney(M){if(!M||M.error){$('status').textContent=M&&M.error?'Bank data: '+M.error:'Bank data unavailable';return}
   var s=M.safe;$('safeAmt').textContent=money(s.amount);$('safeAmt').className='big'+(s.amount<0?' bad':s.amount<100?' warn':'');
-  $('safeSub').textContent='until '+dShort(s.next_payday);var si=clear($('safeInfo'));si.append(kv('Per day',money(s.per_day)));s.bills.forEach(function(b){si.append(kv(shortCard(b.card).replace(/ \\d{4}$/,'')+' '+dShort(b.due).split(', ')[1],'-'+money0(b.pay_now),'warn'))});
-  var B=M.budget;$('budLeft').textContent=money(B.left);$('budLeft').className='big'+(B.left<0?' bad':'');$('budSub').textContent='day '+B.month_day+'/'+B.days_in_month;clear($('budInfo')).textContent=money0(B.total_spent)+' spent of '+money0(B.total_budget);
-  $('cashAmt').textContent=money(M.cash.checking_available+M.cash.savings);var cl=clear($('cashList'));M.cash.accounts.forEach(function(a){var low=a.subtype==='checking'&&a.available<100;cl.append(kv(a.name.replace(/\\s*…\\d+$/,'').replace(/CHASE COLLEGE/i,'Chase checking'),money0(a.available),low?'warn':null))});
-  $('debtAmt').textContent=money(M.debt.total);clear($('debtInfo')).append(kv('Cards',String(M.debt.cards.length)));
-  var cb=clear($('cards'));M.debt.cards.forEach(function(c,i){var r=el('div','cardRow');r.append(el('span',null,(i+1)+'. '+shortCard(c.card)),el('b',null,money(c.statement)),el('small',null,c.promo_apr===0?'0% promo until Nov 2027':c.apr+'% APR'),el('small',null,c.due?'due '+dShort(c.due):''));cb.append(r)});
+  $('safeSub').textContent='until '+dShort(s.next_payday);var si=clear($('safeInfo'));var ca=M.cash.checking_available;miniBar(si,[{v:Math.max(0,s.amount),c:'#5ad8ff',t:'Safe to spend'},{v:ca-Math.max(0,s.amount),c:'rgba(255,181,71,.75)',t:'Bills before payday'}],Math.max(ca,1),{l:'Free',r:'Bills due'});si.append(kv('Per day',money(s.per_day)));s.bills.forEach(function(b){si.append(kv(shortCard(b.card).replace(/ \\d{4}$/,'')+' '+dShort(b.due).split(', ')[1],'-'+money0(b.pay_now),'warn'))});
+  var B=M.budget;$('budLeft').textContent=money(B.left);$('budLeft').className='big'+(B.left<0?' bad':'');$('budSub').textContent='day '+B.month_day+'/'+B.days_in_month;var bi=clear($('budInfo'));miniBar(bi,[{v:B.total_spent,c:B.total_spent>B.total_budget?'#ff7a7a':(B.total_spent/B.total_budget>B.month_day/B.days_in_month+.1?'#ffb547':'#5cf2b8')}],B.total_budget,{mark:B.month_day/B.days_in_month,l:money0(B.total_spent)+' spent',r:'of '+money0(B.total_budget)});bi.append(el('div','det','Line = where you should be today'));
+  $('cashAmt').textContent=money(M.cash.checking_available+M.cash.savings);var cl=clear($('cashList'));miniBar(cl,[{v:M.cash.checking_available,c:'#5ad8ff',t:'Checking'},{v:M.cash.savings,c:'#5cf2b8',t:'Savings'}],M.cash.checking_available+M.cash.savings||1,{l:'Checking',r:'Savings'});M.cash.accounts.forEach(function(a){var low=a.subtype==='checking'&&a.available<100;cl.append(kv(a.name.replace(/\\s*…\\d+$/,'').replace(/CHASE COLLEGE/i,'Chase checking'),money0(a.available),low?'warn':null))});
+  $('debtAmt').textContent=money(M.debt.total);var di=clear($('debtInfo'));var segs=M.debt.cards.map(function(c,i){return {v:c.statement,c:pal[i%5],t:shortCard(c.card)}});miniBar(di,segs,M.debt.cards.reduce(function(a,c){return a+c.statement},0)||1);var lg=el('div','lg');M.debt.cards.forEach(function(c,i){var sp=el('span');var dot=el('i');dot.style.background=pal[i%5];sp.append(dot,document.createTextNode(shortCard(c.card).replace(/ \\d{4}$/,'')));lg.append(sp)});di.append(lg);
+  var cb=clear($('cards'));var maxSt=Math.max.apply(null,M.debt.cards.map(function(c){return c.statement}).concat([1]));var today=new Date();today.setHours(0,0,0,0);M.debt.cards.forEach(function(c,i){var r=el('div','dRow');var top=el('div','dTop');var nm=el('span','dName');var badge=el('i','dNum',String(i+1));badge.style.background=pal[i%5];nm.append(badge,document.createTextNode(shortCard(c.card)));if(i===0)nm.append(el('em','dTag','Pay next'));top.append(nm,el('b',null,money(c.statement)));var bar=el('div','mb');var bi2=el('i');bi2.style.width=(c.statement/maxSt*100)+'%';bi2.style.background=pal[i%5];bar.append(bi2);var meta=el('div','dMeta');meta.append(el('span',null,c.promo_apr===0?'0% promo until Nov 2027':c.apr+'% APR'));if(c.due){var dd=Math.round((new Date(c.due+'T12:00:00')-today)/864e5);meta.append(el('span',dd<=10?'warn':null,'due '+dShort(c.due)+(dd>=0&&dd<=10?' · '+dd+' day'+(dd===1?'':'s'):'')+(c.minimum?' · min '+money0(c.minimum):'')))}r.append(top,bar,meta);cb.append(r)});
   if(!M.debt.cards.length)cb.textContent='No card balances.';
   var bl=clear($('budList'));var pace=B.month_day/B.days_in_month;B.categories.forEach(function(c){if(!c.budget&&!c.spent)return;var p=c.budget?c.spent/c.budget:(c.spent>0?2:0);var col=p>1?'#ff7a7a':p>pace+.1?'#ffb547':'#5cf2b8';
     var top=el('div','kv');top.style.border='0';top.style.paddingBottom='0';top.append(el('span',null,c.category),el('span',p>1?'bad':null,money0(c.spent)+' / '+money0(c.budget)));var bar=el('div','bar');var i2=el('i');i2.style.width=Math.min(100,p*100)+'%';i2.style.background=col;bar.append(i2);bl.append(top,bar)});
@@ -282,14 +319,22 @@ function loadMoney(fresh){api('/jarvis/api/money'+(fresh?'?fresh=1':'')).then(fu
 
 // ---------- State: work, training, tasks ----------
 var S=null;
+function stacked(box,rows){var W=320,H=120,n=rows.length,bw=W/n,mx=Math.max.apply(null,rows.map(function(r){return r.tips}).concat([1]));var s=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+16),'class':'ch',role:'img','aria-label':'Tips per shift: take-home and tip-out'});
+  rows.forEach(function(r,i){var x=i*bw+bw*.16,w=bw*.68,ht=(r.tips/mx)*(H-16),hn=(Math.max(0,r.net)/mx)*(H-16);
+    var a=svgEl('rect',{x:x,y:H-ht,width:w,height:ht,rx:3,fill:'rgba(139,123,255,.30)'});var t1=svgEl('title',{});t1.textContent=r.date+': tips '+money(r.tips)+', tip-out '+money(r.tipout||r.tips-r.net);a.append(t1);s.append(a);
+    var b=svgEl('rect',{x:x,y:H-hn,width:w,height:hn,rx:3,fill:'#8b7bff'});var t2=svgEl('title',{});t2.textContent=r.date+': take-home '+money(r.net);b.append(t2);s.append(b);
+    var tv=svgEl('text',{x:x+w/2,y:H-ht-3,'text-anchor':'middle','font-size':8.5,fill:'#c9dcea'});tv.textContent='$'+Math.round(r.tips);s.append(tv);
+    var nv=svgEl('text',{x:x+w/2,y:H-hn+10,'text-anchor':'middle','font-size':8,fill:'#0b0f19','font-weight':700});if(hn>14){nv.textContent='$'+Math.round(r.net);s.append(nv)}
+    var l=svgEl('text',{x:x+w/2,y:H+12,'text-anchor':'middle','font-size':8.5,fill:'#8796ab'});l.textContent=r.date.slice(5).replace('-','/');s.append(l)});
+  box.append(s)}
 function renderWork(W){$('wkNet').textContent=money(W.week.net);$('wkSub').textContent=W.week.shifts+' shift'+(W.week.shifts===1?'':'s');
-  var wi=clear($('wkInfo'));wi.append(kv('Sales',money0(W.week.sales)),kv('Avg tip',W.week.tip_pct?W.week.tip_pct+'%':'—'),kv('Goal $1,000',W.week.net>=1000?'hit':money0(1000-W.week.net)+' to go',W.week.net>=1000?'ok':null));
+  var wi=clear($('wkInfo'));wi.append(el('div','tipsub','Before tip-out '+money(W.week.tips||0)));miniBar(wi,[{v:W.week.net,c:W.week.net>=1000?'#5cf2b8':'#8b7bff'}],1000,{l:Math.round(Math.min(1,W.week.net/1000)*100)+'% of $1,000',r:W.week.net>=1000?'Goal hit':money0(1000-W.week.net)+' to go'});wi.append(kv('Sales',money0(W.week.sales)),kv('Tip-out (6%)','-'+money0((W.week.tips||0)-W.week.net)),kv('Avg tip',W.week.tip_pct?W.week.tip_pct+'%':'—'),kv('Goal $1,000',W.week.net>=1000?'hit':money0(1000-W.week.net)+' to go',W.week.net>=1000?'ok':null));
   $('ppNet').textContent=money(W.pay_period.net);$('ppSub').textContent=dShort(W.pay_period.start).split(', ')[1]+'–'+dShort(W.pay_period.end).split(', ')[1];
-  clear($('ppInfo')).append(kv('Shifts',String(W.pay_period.shifts)),kv('Payday',dShort(W.pay_period.payday)));
-  var rec=W.recent.slice(0,10).reverse();var ch=clear($('shChart'));if(rec.length){bars(ch,rec.map(function(r){return r.net}),rec.map(function(r){return r.date.slice(5).replace('-','/')}),{values:true,label:'Take-home tips per shift',color:function(v,a){return v>=a?'#5ad8ff':'rgba(90,216,255,.38)'}});
-    var av=rec.reduce(function(a,r){return a+r.net},0)/rec.length;ch.append(el('p','det','Average '+money(av)+' per shift. Bright bars beat your average.'))}else ch.textContent='No shifts yet.';
-  var sl=clear($('shList'));var hd=el('div','sh hd');['Date','Sales','Tip %','Take-home'].forEach(function(x){hd.append(el('span',null,x))});sl.append(hd);
-  W.recent.forEach(function(r){var row=el('div','sh');row.append(el('span','mut',dShort(r.date)),el('span',null,money(r.sales)),el('span','mut',r.pct+'%'),el('b',null,money(r.net)));sl.append(row)})}
+  var pi=clear($('ppInfo'));pi.append(el('div','tipsub','Before tip-out '+money(W.pay_period.tips||0)));var ps=new Date(W.pay_period.start+'T12:00:00'),pe=new Date(W.pay_period.end+'T12:00:00');var frac=Math.max(0,Math.min(1,(Date.now()-ps.getTime())/(pe.getTime()-ps.getTime()+864e5)));miniBar(pi,[{v:frac,c:'#8b7bff'}],1,{l:'Period '+Math.round(frac*100)+'% done',r:'Payday '+dShort(W.pay_period.payday).split(', ')[1]});pi.append(kv('Shifts',String(W.pay_period.shifts)));
+  var rec=W.recent.slice(0,10).reverse();var ch=clear($('shChart'));if(rec.length){stacked(ch,rec);
+    var av=rec.reduce(function(a,r){return a+r.net},0)/rec.length;var avT=rec.reduce(function(a,r){return a+r.tips},0)/rec.length;var lg=el('div','lg');[['#8b7bff','Take-home'],['rgba(139,123,255,.30)','Tip-out (6%)']].forEach(function(x){var sp=el('span');var d=el('i');d.style.background=x[0];sp.append(d,document.createTextNode(x[1]));lg.append(sp)});ch.append(lg,el('p','det','Avg per shift: '+money0(avT)+' tips, '+money0(av)+' take-home.'))}else ch.textContent='No shifts yet.';
+  var sl=clear($('shList'));var hd=el('div','sh hd');['Date','Sales','Tips','Take-home'].forEach(function(x){hd.append(el('span',null,x))});sl.append(hd);
+  W.recent.slice(0,6).forEach(function(r){var row=el('div','sh');var tc=el('span');tc.append(document.createTextNode(money0(r.tips)));tc.append(el('small','mut',' '+r.pct+'%'));row.append(el('span','mut',dShort(r.date)),el('span',null,money0(r.sales)),tc,el('b',null,money(r.net)));sl.append(row)})}
 function renderTraining(st){var w=st.weights;var last=w[w.length-1];$('wtSub').textContent=last?(last.lbs+' lbs · '+dShort(last.date)):'';
   if(last&&last.date===st.today)$('wtIn').placeholder='Logged '+last.lbs+' today. Update?';
   var wc=clear($('wtChart'));if(w.length>1){var W=320,H=90,vs=w.map(function(x){return x.lbs}),mn=Math.min.apply(null,vs)-1,mx=Math.max.apply(null,vs)+1;var s=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+16),'class':'ch',role:'img','aria-label':'Weight trend'});
@@ -306,11 +351,17 @@ function renderTasks(tasks){var open=tasks.filter(function(t){return !t.done});$
   tasks.slice(0,40).forEach(function(t){var it=el('div','it'+(t.done?' done':''));var cb=el('input');cb.type='checkbox';cb.checked=t.done;cb.setAttribute('aria-label','Done: '+t.title);cb.onchange=function(){act(cb.checked?'complete_task':'reopen_task',{id:t.id}).then(loadState)};
     it.append(cb,el('span','t',t.title));if(t.due){var sm=el('small',(!t.done&&t.due<today)?'late':null,dShort(t.due));it.append(sm)}var x=el('button','x','Delete');x.type='button';x.onclick=function(){act('delete_task',{id:t.id}).then(loadState)};it.append(x);box.append(it)});
   if(!tasks.length)box.append(el('p','det','No tasks. Tell Jarvis to add one.'))}
-function loadState(){return api('/jarvis/api/state').then(function(st){S=st;renderWork(st.work);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
+function renderUsage(U){if(!U)return;var m=U.month,t=U.today;$('aiAmt').textContent=money(m.cost);$('aiSub').textContent='this month · '+U.model;
+var info=clear($('aiInfo'));info.textContent='On pace for about '+money(m.projected)+' this month';
+var box=clear($('aiChart'));var row=el('div','aiRow');[[money(t.cost),'Today'],[String(t.calls),'Replies today'],[(m.tokens>=1e6?(m.tokens/1e6).toFixed(1)+'M':Math.round(m.tokens/1000)+'K'),'Tokens this month']].forEach(function(x){var d=el('div');d.append(el('b',null,x[0]),el('span',null,x[1]));row.append(d)});box.append(row);
+var W=320,H=70,n=U.days.length,bw=W/n,mx=Math.max.apply(null,U.days.map(function(d){return d.cost}).concat([0.01]));var sv=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+14),'class':'ch',role:'img','aria-label':'Claude cost per day, last 14 days'});
+U.days.forEach(function(d,i){var h=Math.max(d.cost>0?2:0,d.cost/mx*H);var r=svgEl('rect',{x:i*bw+2,y:H-h,width:bw-4,height:h,rx:2,fill:i===n-1?'#d9b8ff':'rgba(217,184,255,.45)'});var tt=svgEl('title',{});tt.textContent=d.date+': '+money(d.cost)+' ('+d.calls+' replies)';r.append(tt);sv.append(r)});
+[[0,U.days[0].date.slice(5).replace('-','/')],[n-1,'Today']].forEach(function(x){var tx=svgEl('text',{x:x[0]*bw+bw/2,y:H+12,'text-anchor':x[0]?'end':'start',fill:'#8a9bb0','font-size':'10'});tx.textContent=x[1];sv.append(tx)});box.append(sv)}
+function loadState(){return api('/jarvis/api/state').then(function(st){S=st;renderUsage(st.usage);renderWork(st.work);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
 function setStatus(){$('status').textContent='All systems online'}
 $('sfDate').value=new Date().toLocaleDateString('en-CA');
 $('shiftForm').onsubmit=function(e){e.preventDefault();var m=$('sfMsg');var v=[$('sfSales').value,$('sfCard').value,$('sfCash').value].map(parseFloat);if(v.some(function(x){return !(x>=0)})){m.className='msg bad';m.textContent='Fill in sales, card tips and cash tips (0 if none).';return}
-  m.className='msg';m.textContent='Saving…';act('log_shift',{date:$('sfDate').value,sales:v[0],card_tips:v[1],cash_tips:v[2]}).then(function(r){if(r.ok){m.className='msg ok';m.textContent='Logged '+dShort(r.date)+': '+money(r.net)+' take-home.';['sfSales','sfCard','sfCash'].forEach(function(i){$(i).value=''});loadState()}else{m.className='msg bad';m.textContent=r.error||'Not saved.'}}).catch(function(){m.className='msg bad';m.textContent='Not saved. Check your connection.'})};
+  m.className='msg';m.textContent='Saving…';act('log_shift',{date:$('sfDate').value,sales:v[0],card_tips:v[1],cash_tips:v[2]}).then(function(r){if(r.ok){m.className='msg ok';m.textContent='Logged '+dShort(r.date)+': '+money(r.net)+' take-home.';['sfSales','sfCard','sfCash'].forEach(function(i){$(i).value=''});loadState();setTimeout(function(){var d=document.querySelector('.wlog');if(d)d.open=false},2500)}else{m.className='msg bad';m.textContent=r.error||'Not saved.'}}).catch(function(){m.className='msg bad';m.textContent='Not saved. Check your connection.'})};
 $('wtForm').onsubmit=function(e){e.preventDefault();var v=parseFloat($('wtIn').value);if(!(v>50))return;act('log_weight',{lbs:v}).then(function(){$('wtIn').value='';loadState()})};
 $('foodForm').onsubmit=function(e){e.preventDefault();var t=$('foodIn').value.trim();if(!t)return;var m=$('foodMsg');m.className='msg';m.textContent='Estimating…';
   act('log_food_text',{text:t}).then(function(r){if(r.ok){$('foodIn').value='';m.className='msg ok';m.textContent='Logged: '+r.added.map(function(a){return a.name+' ('+a.kcal+' cal)'}).join(', ');loadState()}else{m.className='msg bad';m.textContent=r.error||'Not logged.'}})};

@@ -177,8 +177,8 @@ function shiftStats(shifts: Shift[]) {
   const period = rows.filter((r) => r.date >= pp.start && r.date <= pp.end);
   return {
     recent: rows.slice(-14).reverse(),
-    week: { start: ws, shifts: week.length, sales: sum(week, "sales"), net: sum(week, "net"), tip_pct: sum(week, "sales") ? Math.round((sum(week, "tips") / sum(week, "sales")) * 1000) / 10 : 0, goal: 1000 },
-    pay_period: { ...pp, shifts: period.length, sales: sum(period, "sales"), net: sum(period, "net") },
+    week: { start: ws, shifts: week.length, sales: sum(week, "sales"), tips: sum(week, "tips"), net: sum(week, "net"), tip_pct: sum(week, "sales") ? Math.round((sum(week, "tips") / sum(week, "sales")) * 1000) / 10 : 0, goal: 1000 },
+    pay_period: { ...pp, shifts: period.length, sales: sum(period, "sales"), tips: sum(period, "tips"), net: sum(period, "net") },
   };
 }
 
@@ -201,6 +201,7 @@ export async function state(env: JarvisEnv) {
     getJ<Saved[]>(env, "saved", []), getJ<Shift[]>(env, "shifts", []), getJ<Settings>(env, "settings", SEED.settings),
   ]);
   const reports = (await getJ<Report[]>(env, "reports", [])).slice(-12).reverse();
+  const usage = usageSummary(await getJ<Record<string, UsageDay>>(env, "usage", {}));
   const wList = Object.entries(weights).sort((a, b) => a[0].localeCompare(b[0])).slice(-60).map(([date, lbs]) => ({ date, lbs }));
   return {
     today: ymd(),
@@ -210,6 +211,7 @@ export async function state(env: JarvisEnv) {
     saved,
     work: shiftStats(shifts),
     reports,
+    usage,
   };
 }
 
@@ -294,6 +296,41 @@ export async function money(env: JarvisEnv, force = false) {
 
 // ---------------- food estimates (Claude) ----------------
 
+// ---------------- Claude usage tracking ----------------
+// Sonnet 5.5 list prices, USD per million tokens.
+const RATE = { i: 2, o: 10, cr: 0.2, cw: 2.5 };
+type UsageDay = { i: number; o: number; cr: number; cw: number; n: number };
+const dayCost = (d: UsageDay) => (d.i * RATE.i + d.o * RATE.o + d.cr * RATE.cr + d.cw * RATE.cw) / 1e6;
+async function trackUsage(env: JarvisEnv, u: any) {
+  if (!u) return;
+  try {
+    const all = await getJ<Record<string, UsageDay>>(env, "usage", {});
+    const k = ymd();
+    const d = all[k] || { i: 0, o: 0, cr: 0, cw: 0, n: 0 };
+    d.i += Number(u.input_tokens) || 0; d.o += Number(u.output_tokens) || 0;
+    d.cr += Number(u.cache_read_input_tokens) || 0; d.cw += Number(u.cache_creation_input_tokens) || 0; d.n += 1;
+    all[k] = d;
+    const keep = Object.keys(all).sort().slice(-120);
+    await putJ(env, "usage", Object.fromEntries(keep.map((x) => [x, all[x]])));
+  } catch {}
+}
+function usageSummary(all: Record<string, UsageDay>) {
+  const today = ymd(), month = today.slice(0, 7);
+  const z: UsageDay = { i: 0, o: 0, cr: 0, cw: 0, n: 0 };
+  const t = all[today] || z;
+  let mCost = 0, mCalls = 0, mTok = 0;
+  for (const [k, d] of Object.entries(all)) if (k.startsWith(month)) { mCost += dayCost(d); mCalls += d.n; mTok += d.i + d.o + d.cr + d.cw; }
+  const days = [];
+  for (let i = 13; i >= 0; i--) { const k = addDays(today, -i); const d = all[k] || z; days.push({ date: k, cost: +dayCost(d).toFixed(4), calls: d.n }); }
+  const dom = Number(today.slice(8, 10)) || 1;
+  const dim = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0).getDate();
+  return {
+    today: { cost: +dayCost(t).toFixed(4), calls: t.n, tokens: t.i + t.o + t.cr + t.cw },
+    month: { cost: +mCost.toFixed(4), calls: mCalls, tokens: mTok, projected: +(mCost / dom * dim).toFixed(2) },
+    days, model: "Sonnet 5.5",
+  };
+}
+
 async function claude(env: JarvisEnv, body: any) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -312,6 +349,7 @@ async function estimateFood(env: JarvisEnv, text: string): Promise<Omit<Meal, "i
   });
   if (!r.ok) return [];
   const j: any = await r.json();
+  await trackUsage(env, j.usage);
   const t = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
   const m = t.match(/\[[\s\S]*\]/);
   if (!m) return [];
@@ -506,6 +544,7 @@ async function chat(env: JarvisEnv, deps: JarvisDeps, history: { role: string; c
     const r = await claude(env, { max_tokens: 500, system: systemPrompt(), tools: TOOLS, messages: msgs });
     if (!r.ok) return { text: r.status === 401 ? "My API key was rejected. Check the key on the Worker." : `I hit a snag (${r.status}). Try again in a moment.`, changed, visuals };
     const j: any = await r.json();
+    await trackUsage(env, j.usage);
     const content = j.content || [];
     const uses = content.filter((c: any) => c.type === "tool_use");
     if (!uses.length || j.stop_reason !== "tool_use") {
@@ -544,6 +583,7 @@ function chatStream(env: JarvisEnv, deps: JarvisDeps, history: { role: string; c
         if (!r.ok || !r.body) { await send({ t: "text", d: r.status === 401 ? "My API key was rejected." : `I hit a snag (${r.status}). Try again in a moment.` }); return; }
         const blocks: any[] = [];
         let stop = "";
+        const use: any = {};
         const reader = r.body.getReader();
         const dec = new TextDecoder();
         let buf = "";
@@ -558,6 +598,7 @@ function chatStream(env: JarvisEnv, deps: JarvisDeps, history: { role: string; c
             if (!line.startsWith("data:")) continue;
             let ev: any;
             try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+            if (ev.type === "message_start") Object.assign(use, ev.message?.usage || {});
             if (ev.type === "content_block_start") {
               const cb = ev.content_block || {};
               blocks[ev.index] = cb.type === "tool_use" ? { type: "tool_use", id: cb.id, name: cb.name, json: "" } : { type: "text", text: "" };
@@ -568,9 +609,11 @@ function chatStream(env: JarvisEnv, deps: JarvisDeps, history: { role: string; c
               else if (ev.delta?.type === "input_json_delta") b.json += ev.delta.partial_json || "";
             } else if (ev.type === "message_delta") {
               stop = ev.delta?.stop_reason || stop;
+              if (ev.usage?.output_tokens != null) use.output_tokens = ev.usage.output_tokens;
             }
           }
         }
+        await trackUsage(env, use);
         const content = blocks.filter(Boolean).map((b) => {
           if (b.type === "text") return { type: "text", text: b.text };
           let input: any = {};
