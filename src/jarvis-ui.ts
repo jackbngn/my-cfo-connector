@@ -187,7 +187,6 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
 @media(max-width:899px){.work1 .big{font-size:24px}.work1 .w2{gap:12px}.work1 .w2>div+div{padding-left:12px}.work1 .w2 h2 small{display:none}}
 .tipsub{font-size:12.5px;color:#b9b0ff;margin-top:2px;font-variant-numeric:tabular-nums}
 .card.wide{grid-column:1/-1}
-.ai1 .big{color:#d9b8ff}.ai1 .aiRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.ai1 .aiRow div{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:8px}.ai1 .aiRow b{display:block;font-family:var(--hud);font-size:15px;color:var(--ink);font-weight:600}.ai1 .aiRow span{font-size:11px;color:var(--mut)}.ai1 .ch{margin-top:10px}
 .debt1 #cards{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .dRow{padding:9px 0;border-bottom:1px solid var(--line)}.dRow:last-child{border:0}
 .dTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}.dTop b{font-family:var(--hud);font-weight:600;font-variant-numeric:tabular-nums}
@@ -210,7 +209,6 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
   </div>
   <div class="grid">
    <div class="card debt1"><h2>Card debt <small>pay in this order</small></h2><div class="big" id="debtAmt">—</div><div class="det" id="debtInfo"></div><div id="cards" class="mut">Loading…</div></div>
-   <div class="card ai1"><h2>Claude usage <small id="aiSub">Jarvis brain</small></h2><div class="big" id="aiAmt">—</div><div class="det" id="aiInfo"></div><div id="aiChart" class="mut">Loading…</div></div>
    <div class="card"><h2>Budget by category</h2><div id="budList" class="mut">Loading…</div></div>
    <div class="card"><h2>Daily spending <small>30 days</small></h2><div id="trend" class="mut">Loading…</div></div>
    <div class="card"><h2>Goals</h2><div id="goals" class="mut">Loading…</div></div>
@@ -351,13 +349,7 @@ function renderTasks(tasks){var open=tasks.filter(function(t){return !t.done});$
   tasks.slice(0,40).forEach(function(t){var it=el('div','it'+(t.done?' done':''));var cb=el('input');cb.type='checkbox';cb.checked=t.done;cb.setAttribute('aria-label','Done: '+t.title);cb.onchange=function(){act(cb.checked?'complete_task':'reopen_task',{id:t.id}).then(loadState)};
     it.append(cb,el('span','t',t.title));if(t.due){var sm=el('small',(!t.done&&t.due<today)?'late':null,dShort(t.due));it.append(sm)}var x=el('button','x','Delete');x.type='button';x.onclick=function(){act('delete_task',{id:t.id}).then(loadState)};it.append(x);box.append(it)});
   if(!tasks.length)box.append(el('p','det','No tasks. Tell Jarvis to add one.'))}
-function renderUsage(U){if(!U)return;var m=U.month,t=U.today;$('aiAmt').textContent=money(m.cost);$('aiSub').textContent='this month · '+U.model;
-var info=clear($('aiInfo'));info.textContent='On pace for about '+money(m.projected)+' this month';
-var box=clear($('aiChart'));var row=el('div','aiRow');[[money(t.cost),'Today'],[String(t.calls),'Replies today'],[(m.tokens>=1e6?(m.tokens/1e6).toFixed(1)+'M':Math.round(m.tokens/1000)+'K'),'Tokens this month']].forEach(function(x){var d=el('div');d.append(el('b',null,x[0]),el('span',null,x[1]));row.append(d)});box.append(row);
-var W=320,H=70,n=U.days.length,bw=W/n,mx=Math.max.apply(null,U.days.map(function(d){return d.cost}).concat([0.01]));var sv=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+14),'class':'ch',role:'img','aria-label':'Claude cost per day, last 14 days'});
-U.days.forEach(function(d,i){var h=Math.max(d.cost>0?2:0,d.cost/mx*H);var r=svgEl('rect',{x:i*bw+2,y:H-h,width:bw-4,height:h,rx:2,fill:i===n-1?'#d9b8ff':'rgba(217,184,255,.45)'});var tt=svgEl('title',{});tt.textContent=d.date+': '+money(d.cost)+' ('+d.calls+' replies)';r.append(tt);sv.append(r)});
-[[0,U.days[0].date.slice(5).replace('-','/')],[n-1,'Today']].forEach(function(x){var tx=svgEl('text',{x:x[0]*bw+bw/2,y:H+12,'text-anchor':x[0]?'end':'start',fill:'#8a9bb0','font-size':'10'});tx.textContent=x[1];sv.append(tx)});box.append(sv)}
-function loadState(){return api('/jarvis/api/state').then(function(st){S=st;renderUsage(st.usage);renderWork(st.work);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
+function loadState(){return api('/jarvis/api/state').then(function(st){S=st;renderWork(st.work);renderTraining(st);renderTasks(st.tasks);renderReports(st.reports);renderGauges();setStatus()}).catch(function(){})}
 function setStatus(){$('status').textContent='All systems online'}
 $('sfDate').value=new Date().toLocaleDateString('en-CA');
 $('shiftForm').onsubmit=function(e){e.preventDefault();var m=$('sfMsg');var v=[$('sfSales').value,$('sfCard').value,$('sfCash').value].map(parseFloat);if(v.some(function(x){return !(x>=0)})){m.className='msg bad';m.textContent='Fill in sales, card tips and cash tips (0 if none).';return}
