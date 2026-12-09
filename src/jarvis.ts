@@ -592,12 +592,13 @@ async function runTool(env: JarvisEnv, deps: JarvisDeps, name: string, input: an
   }
 }
 
-function systemPrompt() {
+function systemPrompt(photo = false) {
   return `You are Jarvis, Jack's personal assistant and the voice of his command center. It is ${nowNice()} Pacific (${ymd()}).
 Everything you say is spoken aloud: 1-3 short, natural sentences. No markdown, lists, emoji or URLs. Say amounts like "about 140 dollars". Be warm, sharp and a little witty. If he wants detail, give the 2-3 most useful facts and offer more.
 About Jack: server at Din Tai Fung Costa Mesa since 2019; paid every other Friday; tips out 6% of sales; weekly take-home tips goal 1,000 dollars. Goals: land a full-time tech sales job in 2027, lean bulk at the gym (about 2,600 calories and 170 g protein a day), pay off all credit cards in 2027, be better than last year.
 Money is READ-ONLY: never claim to pay, move money or change an account. Budget per month: groceries 400, eating out 50 (no DoorDash), shopping 200, pet 150, subscriptions 90, gas and car 120, health and gym 150. Debt plan: pay one card's full statement at a time by APR: Amex first, then Prime Visa, then Chase 3108; Citi Simplicity is 0% until November 2027, so it goes last. Savings goals in order: 1,000 dollar starter fund, cards paid off, 3-5k for the Asia trip in June, a Rolex Datejust later.
-Use tools for any number; never guess. Jack prefers visuals over text: whenever your answer has any numbers (money, tips, weight, food, tasks, dates), also call show_stats or show_chart so he sees it on screen, and keep the spoken part to one or two sentences. You can add and complete tasks, log weight, food and shifts. Before logging a shift or food, make sure you have the numbers; if something is missing, ask one short question. After logging, confirm in one sentence with the key number. Bank data can lag a day.`;
+Use tools for any number; never guess. Jack prefers visuals over text: whenever your answer has any numbers (money, tips, weight, food, tasks, dates), also call show_stats or show_chart so he sees it on screen, and keep the spoken part to one or two sentences. You can add and complete tasks, log weight, food and shifts. Before logging a shift or food, make sure you have the numbers; if something is missing, ask one short question. After logging, confirm in one sentence with the key number. Bank data can lag a day.
+${photo ? "Jack attached a photo. Work out what it is. Food, a plate or a nutrition label: log it with log_meal (use the label's exact numbers when visible, otherwise your best estimate) and say what you logged. A scale: read the number and log_weight. A receipt: say the merchant and total, and that receipts are not tracked here yet. A schedule, bill or note: pull out the key facts and offer to add a task. Anything else: describe it and help. Keep it to 2-4 short sentences." : ""}`;
 }
 
 async function chat(env: JarvisEnv, deps: JarvisDeps, history: { role: string; content: string }[]) {
@@ -632,7 +633,7 @@ async function chat(env: JarvisEnv, deps: JarvisDeps, history: { role: string; c
 
 
 // Streaming turn: sends NDJSON lines {t:"text",d} {t:"visual",v} {t:"done",changed} so the page can speak sentence by sentence.
-function chatStream(env: JarvisEnv, deps: JarvisDeps, history: { role: string; content: string }[]): Response {
+function chatStream(env: JarvisEnv, deps: JarvisDeps, history: { role: string; content: string }[], image?: { media_type: string; data: string }): Response {
   const enc = new TextEncoder();
   const { readable, writable } = new TransformStream();
   const w = writable.getWriter();
@@ -642,8 +643,12 @@ function chatStream(env: JarvisEnv, deps: JarvisDeps, history: { role: string; c
     try {
       if (!env.ANTHROPIC_API_KEY) { await send({ t: "text", d: "My voice brain isn't set up yet. Add the Anthropic API key to the Worker." }); return; }
       const msgs: any[] = history.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content }));
+      if (image && msgs.length) {
+        const last = msgs[msgs.length - 1];
+        last.content = [{ type: "image", source: { type: "base64", media_type: image.media_type, data: image.data } }, { type: "text", text: String(last.content) }];
+      }
       for (let step = 0; step < 6; step++) {
-        const r = await claude(env, { max_tokens: 500, system: systemPrompt(), tools: TOOLS, messages: msgs, stream: true });
+        const r = await claude(env, { max_tokens: image ? 800 : 500, system: systemPrompt(!!image), tools: TOOLS, messages: msgs, stream: true });
         if (!r.ok || !r.body) { await send({ t: "text", d: r.status === 401 ? "My API key was rejected." : `I hit a snag (${r.status}). Try again in a moment.` }); return; }
         const blocks: any[] = [];
         let stop = "";
@@ -1048,7 +1053,14 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
           .filter((m: any) => m.content);
         while (hist.length && hist[0].role !== "user") hist.shift();
         if (!hist.length || hist[hist.length - 1].role !== "user") return json({ error: "No message" }, 400);
-        if (path === "/jarvis/chat-stream") return chatStream(env, deps, hist);
+        let image: { media_type: string; data: string } | undefined;
+        const im = body?.image;
+        if (im && typeof im.data === "string") {
+          const mt = String(im.media_type || "");
+          if (!/^image\/(jpeg|png|webp|gif)$/.test(mt) || im.data.length > 4_500_000 || !/^[A-Za-z0-9+\/=]+$/.test(im.data)) return json({ error: "That photo can't be used. Try a smaller one." }, 400);
+          image = { media_type: mt, data: im.data };
+        }
+        if (path === "/jarvis/chat-stream") return chatStream(env, deps, hist, image);
         return json(await chat(env, deps, hist));
       }
     } catch (err) {
