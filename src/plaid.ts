@@ -226,6 +226,7 @@ export async function getCreditCards(env: PlaidEnv) {
     return ((data.liabilities?.credit ?? []) as any[]).map((c) => ({
       card: names[c.account_id] ?? c.account_id,
       last_statement_balance: c.last_statement_balance,
+      last_statement_issue_date: c.last_statement_issue_date,
       minimum_payment: c.minimum_payment_amount,
       next_payment_due: c.next_payment_due_date,
       is_overdue: c.is_overdue,

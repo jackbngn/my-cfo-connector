@@ -330,7 +330,16 @@ export async function money(env: JarvisEnv, force = false) {
   const cardRows = cards.map((c: any) => {
     const apr = Math.max(0, ...((c.aprs || []).filter((a: any) => /purchase/i.test(a.type)).map((a: any) => Number(a.percent) || 0)));
     const promo = /simplicity/i.test(c.card) ? 0 : null; // Citi Simplicity is on a 0% promo until Nov 2027
-    const min = Number(c.minimum_payment) || 0, st = Number(c.last_statement_balance) || 0;
+    let min = Number(c.minimum_payment) || 0, st = Number(c.last_statement_balance) || 0;
+    // Payments after the statement may not show in the statement fields yet. Owed on the statement = balance now minus charges since it closed.
+    const mask = (String(c.card).match(/…(\d+)$/) || [])[1];
+    const acct = mask ? creditAccts.find((a: any) => String(a.mask) === mask) : undefined;
+    const issued = String(c.last_statement_issue_date || "");
+    if (acct && issued && st > 0 && Number.isFinite(Number(acct.current))) {
+      const fresh = txs.filter((t) => t.account.endsWith("…" + mask) && t.date > issued && !t.pending && t.amount > 0 && !NOT_SPEND.has(t.category)).reduce((a, t) => a + t.amount, 0);
+      const out = Math.max(0, Math.min(st, Math.round((Number(acct.current) - fresh) * 100) / 100));
+      if (out < st) { st = out; min = Math.min(min, out); }
+    }
     return { card: c.card, statement: st, minimum: min, due: c.next_payment_due, apr, promo_apr: promo, pay_now: min > 0 ? min : st, pay_in_full: !(min > 0) && st > 0 };
   }).filter((c: any) => c.statement > 0 || c.minimum > 0).sort((a: any, b: any) => (b.promo_apr ?? b.apr) - (a.promo_apr ?? a.apr));
   const bills = cardRows.filter((c: any) => c.due && c.due >= today && c.due <= payday && c.pay_now > 0);
@@ -341,7 +350,12 @@ export async function money(env: JarvisEnv, force = false) {
   const monthTx = txs.filter((t) => t.date >= monthStart && t.date <= today && t.amount !== 0 && !NOT_SPEND.has(t.category));
   const plan = settings.budget.map(([category, budget]) => ({ category, budget, spent: 0 }));
   const byName: Record<string, (typeof plan)[number]> = Object.fromEntries(plan.map((p) => [p.category, p]));
-  for (const t of monthTx) (byName[bucket(t)] || byName["Other"]).spent += t.amount;
+  const splits = await getJ<any[]>(env, "splits", []);
+  for (const t of monthTx) {
+    const sp = splits.find((x) => Math.abs(x.amount - t.amount) < 0.01 && Math.abs(Date.parse(x.date) - Date.parse(t.date)) <= 3 * 86400000);
+    const b = (sp && sp.category && byName[sp.category]) ? sp.category : bucket(t);
+    (byName[b] || byName["Other"]).spent += sp ? t.amount * sp.share : t.amount;
+  }
   for (const p of plan) p.spent = Math.round(p.spent * 100) / 100;
   const totB = plan.reduce((a, p) => a + p.budget, 0), totS = Math.round(plan.reduce((a, p) => a + p.spent, 0) * 100) / 100;
   const dim = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0).getDate();
@@ -450,6 +464,18 @@ export async function doAction(env: JarvisEnv, a: string, d: any): Promise<any> 
     if (a === "delete_task") await putJ(env, "tasks", tasks.filter((x) => x !== t));
     else { t.done = a === "complete_task"; t.doneAt = t.done ? new Date().toISOString() : null; await putJ(env, "tasks", tasks); }
     return { ok: true, task: t.title };
+  }
+  if (a === "split_purchase") {
+    // Count only Jack's share of a shared purchase (and optionally move it to another budget category).
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(d?.date || "")) ? d.date : "";
+    const amount = Number(d?.amount), share = Number(d?.share);
+    if (!date || !(amount > 0) || !(share > 0 && share <= 1)) return { error: "Need date, amount and share between 0 and 1." };
+    const cat = clean(d?.category, 40);
+    const list = (await getJ<any[]>(env, "splits", [])).filter((x) => !(x.date === date && Math.abs(x.amount - amount) < 0.01));
+    list.push({ date, amount, share, category: cat || "" });
+    await putJ(env, "splits", list.slice(-60));
+    await env.PLAID_KV.delete("app:cache:money").catch(() => {});
+    return { ok: true, date, amount, share, category: cat || null };
   }
   if (a === "log_weight") {
     const lbs = num(d?.lbs, 700);
