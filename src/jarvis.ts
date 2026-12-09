@@ -392,26 +392,44 @@ async function claude(env: JarvisEnv, body: any) {
 }
 
 export const estimateNote = { err: "" };
-async function estimateFood(env: JarvisEnv, text: string): Promise<Omit<Meal, "id" | "date" | "time">[]> {
-  estimateNote.err = "";
-  if (!env.ANTHROPIC_API_KEY) { estimateNote.err = "no API key"; return []; }
-  const r = await claude(env, {
-    max_tokens: 600,
-    system: "You estimate nutrition. Reply with ONLY a JSON array, no prose: [{\"name\":\"food with amount\",\"kcal\":n,\"protein\":n,\"carbs\":n,\"fat\":n}]. Use USDA-typical values. Weights are cooked unless stated. Ground beef is 80/20 unless stated. Include the amount in each name. One entry per food.",
-    messages: [{ role: "user", content: text.slice(0, 400) }],
-  });
-  if (!r.ok) { estimateNote.err = "API " + r.status + ": " + (await r.text().catch(() => "")).replace(/[\r\n"{}]+/g, " ").slice(0, 160); return []; }
-  const j: any = await r.json();
-  const t = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
+const FOOD_SYS = "You estimate nutrition. Reply with ONLY a JSON array, no prose: [{\"name\":\"food with amount\",\"kcal\":n,\"protein\":n,\"carbs\":n,\"fat\":n}]. Use USDA-typical values. Weights are cooked unless stated. Ground beef is 80/20 unless stated. Include the amount in each name. One entry per food.";
+
+function parseFoods(t: string): Omit<Meal, "id" | "date" | "time">[] | null {
   const m = t.match(/\[[\s\S]*\]/);
-  if (!m) { estimateNote.err = "no list in reply"; return []; }
+  if (!m) return null;
   try {
     const arr = JSON.parse(m[0]);
     return (Array.isArray(arr) ? arr : []).slice(0, 10).map((f: any) => ({
       name: clean(f.name, 120) || "Food", kcal: Math.round(Number(f.kcal) || 0), protein: Math.round(Number(f.protein) || 0),
       carbs: Math.round(Number(f.carbs) || 0), fat: Math.round(Number(f.fat) || 0),
     }));
-  } catch { return []; }
+  } catch { return null; }
+}
+
+async function estimateFood(env: JarvisEnv, text: string): Promise<Omit<Meal, "id" | "date" | "time">[]> {
+  estimateNote.err = "";
+  // 1) Cloudflare Workers AI (free, no API key)
+  if (env.AI) {
+    try {
+      const out: any = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+        max_tokens: 600, temperature: 0.1,
+        messages: [{ role: "system", content: FOOD_SYS }, { role: "user", content: text.slice(0, 400) }],
+      });
+      const items = parseFoods(typeof out?.response === "string" ? out.response : JSON.stringify(out?.response ?? ""));
+      if (items && items.length) return items;
+      estimateNote.err = "free AI gave no list";
+    } catch (e: any) { estimateNote.err = "free AI: " + String(e?.message || e).slice(0, 120); }
+  }
+  // 2) Claude API (only if a key with credit exists)
+  if (!env.ANTHROPIC_API_KEY) { estimateNote.err ||= "no API key"; return []; }
+  const r = await claude(env, { max_tokens: 600, system: FOOD_SYS, messages: [{ role: "user", content: text.slice(0, 400) }] });
+  if (!r.ok) { estimateNote.err += " | API " + r.status; return []; }
+  const j: any = await r.json();
+  const t = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
+  const items = parseFoods(t);
+  if (!items) { estimateNote.err += " | no list in reply"; return []; }
+  estimateNote.err = "";
+  return items;
 }
 
 async function addMeals(env: JarvisEnv, items: Omit<Meal, "id" | "date" | "time">[], source: string, date = ymd()) {

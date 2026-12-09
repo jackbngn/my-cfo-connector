@@ -4,6 +4,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-06-11",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "ai": { "binding": "AI" },
   "triggers": { "crons": ["*/15 * * * *"] },
   "kv_namespaces": [
     { "binding": "OAUTH_KV", "id": "a7b9ab6f49554eb3be57394d310d7c6c" },
