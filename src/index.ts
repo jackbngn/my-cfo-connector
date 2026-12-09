@@ -23,7 +23,7 @@ import {
   removeItem,
   spendingSummary,
 } from "./plaid";
-import { doAction, handleJarvis, money as jarvisMoney, postReport, runChief, state as jarvisState } from "./jarvis";
+import { doAction, estimateNote, handleJarvis, money as jarvisMoney, postReport, runChief, state as jarvisState } from "./jarvis";
 
 export interface Env {
   OAUTH_KV: KVNamespace;
@@ -449,12 +449,20 @@ async function handleShortcut(request: Request, env: Env, kind: "food" | "spend"
   try { const j = JSON.parse(raw); if (j && typeof j === "object") text = String(j.text ?? Object.values(j).join(" ")); } catch {}
   text = text.replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, 500);
   if (!text) return new Response("Empty", { status: 400 });
+  let why = "";
+  if (kind === "food") {
+    try {
+      const r: any = await doAction(env as any, "log_food_text", { text });
+      if (r && r.ok && r.added?.length) return new Response("Logged: " + r.added.map((a: any) => `${a.name} (${a.kcal} cal, ${a.protein}g protein)`).join(", "), { status: 200 });
+      why = estimateNote.err;
+    } catch { why = "error"; }
+  }
   const page = await env.PLAID_KV.list({ prefix: "inbox:" });
   if (page.keys.length >= 200) return new Response("Inbox full", { status: 429 });
   const at = new Date().toISOString();
   const id = `inbox:${kind}:${Date.now().toString(36)}-${randomId().slice(0, 8).toLowerCase().replace(/[^0-9a-z]/g, "")}`;
   await env.PLAID_KV.put(id, JSON.stringify({ kind, text, at }), { expirationTtl: 7 * 86400 });
-  return new Response(kind === "food" ? "Got it. Open your command center to log it." : "Logged.", { status: 200 });
+  return new Response(kind === "food" ? "Saved, not logged yet" + (why ? " (" + why + ")" : "") + ". I'll log it from chat." : "Logged.", { status: 200 });
 }
 
 // ---------------- Router ----------------

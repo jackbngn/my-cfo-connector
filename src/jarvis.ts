@@ -391,18 +391,20 @@ async function claude(env: JarvisEnv, body: any) {
   return r;
 }
 
+export const estimateNote = { err: "" };
 async function estimateFood(env: JarvisEnv, text: string): Promise<Omit<Meal, "id" | "date" | "time">[]> {
-  if (!env.ANTHROPIC_API_KEY) return [];
+  estimateNote.err = "";
+  if (!env.ANTHROPIC_API_KEY) { estimateNote.err = "no API key"; return []; }
   const r = await claude(env, {
     max_tokens: 600,
     system: "You estimate nutrition. Reply with ONLY a JSON array, no prose: [{\"name\":\"food with amount\",\"kcal\":n,\"protein\":n,\"carbs\":n,\"fat\":n}]. Use USDA-typical values. Weights are cooked unless stated. Ground beef is 80/20 unless stated. Include the amount in each name. One entry per food.",
     messages: [{ role: "user", content: text.slice(0, 400) }],
   });
-  if (!r.ok) return [];
+  if (!r.ok) { estimateNote.err = "API " + r.status; return []; }
   const j: any = await r.json();
   const t = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
   const m = t.match(/\[[\s\S]*\]/);
-  if (!m) return [];
+  if (!m) { estimateNote.err = "no list in reply"; return []; }
   try {
     const arr = JSON.parse(m[0]);
     return (Array.isArray(arr) ? arr : []).slice(0, 10).map((f: any) => ({
