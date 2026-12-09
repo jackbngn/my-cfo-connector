@@ -473,7 +473,8 @@ const defaultHandler = {
     if (path === "/authorize") return handleAuthorize(request, env);
     if (path === "/food") return handleShortcut(request, env, "food");
     if (path === "/spend") return handleShortcut(request, env, "spend");
-    if (path === "/jarvis" || path.startsWith("/jarvis/")) return handleJarvis(request, env as any, path, { checkPassword, tooManyAttempts, usdaLookup });
+    if (path === "/jarvis" || path.startsWith("/jarvis/")) return page("Jarvis is paused", "<h1>Jarvis is paused</h1><p>Use your Command Center in Claude for now.</p>");
+    if (false as boolean) return handleJarvis(request, env as any, path, { checkPassword, tooManyAttempts, usdaLookup });
     if (path === "/link" || path.startsWith("/link/")) return handleLink(request, env, path);
     if (path === "/") return page("My CFO connector", "<h1>My CFO connector</h1><p>Read-only bank data for Claude.</p><p><a href='/link'>Link or unlink banks</a></p>");
     return new Response("Not found", { status: 404 });
