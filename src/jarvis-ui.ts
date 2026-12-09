@@ -91,7 +91,7 @@ svg.ch{width:100%;height:auto;display:block}
 .dock #voice{display:inline-flex;align-items:center;gap:5px}.dock #voice[aria-pressed=true]{background:rgba(255,110,130,.14);border-color:rgba(255,120,140,.55);color:#ffd0d8}.sendB{display:inline-grid;place-items:center;min-width:44px}
 body.textmode .say,body.textmode .you{display:block!important}
 .dock button[aria-pressed=true]{border-color:var(--line2);color:var(--c)}
-.nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:rgba(6,10,17,.96);padding:4px 4px calc(4px + env(safe-area-inset-bottom));flex:none}
+.nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:rgba(6,10,17,.96);padding:6px 4px calc(16px + env(safe-area-inset-bottom));flex:none}
 .nav button{background:none;border:0;border-radius:12px;color:var(--mut);font-size:10.5px;font-weight:600;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px}
 .nav button svg{display:block}.nav button.on{color:var(--ink);background:rgba(90,216,255,.12)}
 @media(min-width:900px){
