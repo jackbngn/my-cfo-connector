@@ -185,7 +185,7 @@ function createServer() {
     "jarvis_action",
     {
       description:
-        "Change Jack's command center data. action is one of: add_task {title, due?}, complete_task {id|title}, reopen_task {id}, delete_task {id}, log_weight {lbs, date?}, split_purchase {date, amount, share (0-1, Jack's part), category?}, log_meal {items:[{name,kcal,protein,carbs,fat}]}, log_food_text {text}, log_saved_meal {name|id}, delete_meal {id|name}, save_meal {name, items, kcal, protein, carbs, fat}, log_shift {date, sales, card_tips, cash_tips, replace?}, delete_shift {date}. Never touches bank accounts.",
+        "Change Jack's command center data. action is one of: add_task {title, due?}, complete_task {id|title}, reopen_task {id}, delete_task {id}, log_weight {lbs, date?}, split_purchase {date, amount, share (0-1, Jack's part), category?}, set_budget {category, amount} (monthly budget for one category), log_meal {items:[{name,kcal,protein,carbs,fat}]}, log_food_text {text}, log_saved_meal {name|id}, delete_meal {id|name}, save_meal {name, items, kcal, protein, carbs, fat}, log_shift {date, sales, card_tips, cash_tips, replace?}, delete_shift {date}. Never touches bank accounts.",
       inputSchema: z.object({ action: z.string(), data: z.record(z.string(), z.any()).optional() }),
       annotations: writeAnn,
     },

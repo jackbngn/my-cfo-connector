@@ -477,6 +477,19 @@ export async function doAction(env: JarvisEnv, a: string, d: any): Promise<any> 
     await env.PLAID_KV.delete("app:cache:money").catch(() => {});
     return { ok: true, date, amount, share, category: cat || null };
   }
+  if (a === "set_budget") {
+    // Change one monthly budget category amount (e.g. move money from Gas to Groceries).
+    const cat = clean(d?.category, 40).toLowerCase();
+    const amt = num(d?.amount, 100000);
+    if (!cat || !Number.isFinite(amt)) return { error: "Need category and amount." };
+    const s = await getJ<Settings>(env, "settings", SEED.settings);
+    const row = s.budget.find(([c]) => c.toLowerCase() === cat) || s.budget.find(([c]) => c.toLowerCase().includes(cat));
+    if (!row) return { error: "No matching budget category." };
+    row[1] = amt;
+    await putJ(env, "settings", s);
+    await env.PLAID_KV.delete("app:cache:money").catch(() => {});
+    return { ok: true, category: row[0], amount: amt };
+  }
   if (a === "log_weight") {
     const lbs = num(d?.lbs, 700);
     if (!(lbs > 50)) return { error: "That weight looks off." };
