@@ -340,8 +340,14 @@ export async function money(env: JarvisEnv, force = false) {
       const out = Math.max(0, Math.min(st, Math.round((Number(acct.current) - fresh) * 100) / 100));
       if (out < st) { st = out; min = Math.min(min, out); }
     }
-    return { card: c.card, statement: st, minimum: min, due: c.next_payment_due, apr, promo_apr: promo, pay_now: min > 0 ? min : st, pay_in_full: !(min > 0) && st > 0 };
-  }).filter((c: any) => c.statement > 0 || c.minimum > 0).sort((a: any, b: any) => (b.promo_apr ?? b.apr) - (a.promo_apr ?? a.apr));
+    const balance = acct && Number.isFinite(Number(acct.current)) ? Math.round(Number(acct.current) * 100) / 100 : st;
+    return { card: c.card, statement: st, balance, minimum: min, due: c.next_payment_due, apr, promo_apr: promo, pay_now: min > 0 ? min : st, pay_in_full: !(min > 0) && st > 0 };
+  }).filter((c: any) => c.balance > 0 || c.statement > 0 || c.minimum > 0).sort((a: any, b: any) => (b.promo_apr ?? b.apr) - (a.promo_apr ?? a.apr));
+  // Any credit account that has a balance but no card details still shows up.
+  for (const a of creditAccts as any[]) {
+    const bal = Math.round((Number(a.current) || 0) * 100) / 100;
+    if (bal > 0 && !cardRows.some((c: any) => String(c.card).endsWith("…" + a.mask))) cardRows.push({ card: `${a.name} …${a.mask || ""}`, statement: 0, balance: bal, minimum: 0, due: "", apr: 0, promo_apr: null, pay_now: 0, pay_in_full: false } as any);
+  }
   const bills = cardRows.filter((c: any) => c.due && c.due >= today && c.due <= payday && c.pay_now > 0);
   const owed = bills.reduce((s: number, b: any) => s + b.pay_now, 0);
   const safe = Math.round((checkingAvail - owed) * 100) / 100;
