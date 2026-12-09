@@ -21,6 +21,7 @@ input:focus{outline:none;border-color:var(--line2)}
 .top h1{font-size:19px;margin:0;font-weight:650}.top .sub{font-size:12px;color:var(--mut);margin:0}
 .top .clock{margin-left:auto;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
 .bell{display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid var(--line);border-radius:999px;color:var(--mut);font-size:12px;min-height:30px;padding:3px 10px;cursor:pointer}.bell[aria-pressed=true]{color:#5cf2b8;border-color:rgba(92,242,184,.45)}
+.sos{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#ff5a6e,#ff8a3d);border:0;border-radius:999px;color:#fff;font-weight:700;font-size:12px;letter-spacing:.06em;min-height:30px;padding:3px 12px;cursor:pointer;box-shadow:0 0 0 0 rgba(255,90,110,.5);animation:sosp 2.6s ease-out infinite}.sos:active{transform:scale(.96)}@keyframes sosp{0%{box-shadow:0 0 0 0 rgba(255,90,110,.45)}70%,100%{box-shadow:0 0 0 10px rgba(255,90,110,0)}}@media (prefers-reduced-motion:reduce){.sos{animation:none}}
 .top form{margin:0}.top form button{background:none;border:0;color:var(--mut);font-size:12px;min-height:30px;padding:4px 6px}
 .views{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;overflow-y:auto;padding:6px 12px 20px;display:none}
@@ -246,6 +247,7 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
  <div><h1 id="greet">Jarvis</h1><p class="sub" id="status">Connecting…</p></div>
  <div class="clock" id="clock"></div>
  <button type="button" class="bell" id="bell" aria-pressed="false" title="Phone notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span id="bellTx">Notify</span></button>
+ <button type="button" class="sos" id="sos" title="Stuck? Get one small next step"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4M12 17.2v.1"/></svg><span>SOS</span></button>
  <form method="post" action="/jarvis/logout"><button title="Sign out">Sign out</button></form>
 </header>
 <div class="views">
@@ -633,6 +635,7 @@ function pickPhoto(f){if(!f)return;var rd=new FileReader();rd.onload=function(){
 $('pic').addEventListener('click',function(){$('file').click()});
 $('file').addEventListener('change',function(){pickPhoto(this.files&&this.files[0])});
 thumb.addEventListener('click',clearPic);
+$('sos').onclick=function(){if(busy)return;mode='chat';ask('SOS. I am stuck and do not know where to start. Give me one tiny next step.')};
 function go(){var t=$('txt').value.trim();if(busy||(!t&&!PIC))return;$('txt').value='';var img=PIC;clearPic();mode='chat';ask(t||'What is this? If it is food or a label, log it.',img)}
 $('send').addEventListener('click',go);
 (function(){var on=false;try{on=localStorage.getItem('jv_always')==='1'}catch(e){}$('wake').setAttribute('aria-pressed',String(on))})();
