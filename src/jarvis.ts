@@ -400,7 +400,7 @@ async function estimateFood(env: JarvisEnv, text: string): Promise<Omit<Meal, "i
     system: "You estimate nutrition. Reply with ONLY a JSON array, no prose: [{\"name\":\"food with amount\",\"kcal\":n,\"protein\":n,\"carbs\":n,\"fat\":n}]. Use USDA-typical values. Weights are cooked unless stated. Ground beef is 80/20 unless stated. Include the amount in each name. One entry per food.",
     messages: [{ role: "user", content: text.slice(0, 400) }],
   });
-  if (!r.ok) { estimateNote.err = "API " + r.status; return []; }
+  if (!r.ok) { estimateNote.err = "API " + r.status + ": " + (await r.text().catch(() => "")).replace(/[\r\n"{}]+/g, " ").slice(0, 160); return []; }
   const j: any = await r.json();
   const t = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
   const m = t.match(/\[[\s\S]*\]/);
