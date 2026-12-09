@@ -274,7 +274,7 @@ body{background:radial-gradient(1100px 600px at 50% -10%,rgba(90,216,255,.13),tr
    <div class="st" id="st">Starting</div><div class="hint" id="hint">Waking up…</div>
   </div>
   <div class="stage" id="stage"><div class="gauges" id="gauges"></div><div class="you" id="you" aria-live="polite"></div><div class="say" id="say" aria-live="polite"></div><div class="vis" id="vis"></div></div>
-  <div class="dock"><input id="txt" placeholder="Ask Jarvis anything" autocomplete="off" enterkeyhint="send" aria-label="Message Jarvis"><button id="send" class="sendB" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button id="wake" aria-pressed="false" title="Always on: answer everything without saying Jarvis first" hidden>Always on</button><button id="voice" aria-pressed="false" title="Voice mode: talk to Jarvis and hear him answer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Voice</span></button><button id="cc" hidden></button><button id="end" hidden></button></div>
+  <div class="dock"><input id="txt" placeholder="Ask Jarvis anything" autocomplete="off" enterkeyhint="send" aria-label="Message Jarvis"><button id="send" class="sendB" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button id="wake" aria-pressed="false" title="Always on: answer everything without saying Jarvis first" hidden>Always on</button><button id="voice" hidden></button><button id="cc" hidden></button><button id="end" hidden></button></div>
  </div>
 </section>
 <div class="side R">
@@ -543,7 +543,7 @@ if('speechSynthesis' in window){voice=pickVoice();speechSynthesis.onvoiceschange
 function utter(t){if(!voice&&'speechSynthesis' in window)voice=pickVoice();var u=new SpeechSynthesisUtterance(t);u.lang='en-GB';if(voice)u.voice=voice;u.rate=1.04;u.pitch=0.95;return u}
 var audio=null,elOk=true,ttsNoted=false;
 function ttsNote(m){if(ttsNoted)return;ttsNoted=true;var n=$('status');if(n)n.textContent=m}
-var VOICE=false;try{VOICE=localStorage.getItem('jv_voice')==='1'}catch(e){}
+var VOICE=false;
 function stopSpeak(){sq=[];try{speechSynthesis.cancel()}catch(e){}if(audio){try{audio.pause()}catch(e){}audio=null}}
 function ttsFetch(text){if(!elOk)return Promise.resolve(null);
   return fetch('/jarvis/api/tts',{method:'POST',headers:{'x-jarvis':'1','content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({text:text})})
@@ -620,9 +620,9 @@ function begin(){if(!SR){setState('off','Voice needs Safari on iPhone or Chrome 
   active=true;mode=alwaysOn()?'chat':'standby';if(!rec)build();
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){wakeLock=w}).catch(function(){})}catch(e){}
   startRec();armIdle();vadStart()}
-function end(msg){if(!VOICE){active=false;clearTimeout(idleT);clearTimeout(silT);stopRec();stopSpeak();setState('off','Type below, or tap Voice to talk.');return}active=false;clearTimeout(idleT);clearTimeout(silT);stopRec();try{wakeLock&&wakeLock.release()}catch(e){}
+function end(msg){if(!VOICE){active=false;clearTimeout(idleT);clearTimeout(silT);stopRec();stopSpeak();setState('off','Type below.');return}active=false;clearTimeout(idleT);clearTimeout(silT);stopRec();try{wakeLock&&wakeLock.release()}catch(e){}
   if(msg){setState('speaking','');speak(msg,function(){setState('off','Tap the core to wake me.')})}else{stopSpeak();setState('off','Tap the core to wake me.')}}
-orb.addEventListener('click',function(){if(!VOICE){setVoice(true);return}if(!active){begin();return}if(state==='speaking'){stopSpeak();after();return}if(state==='standby'){mode='chat';setState('listening','Go ahead.');armIdle()}});
+orb.addEventListener('click',function(){if(!VOICE){try{$('txt').focus()}catch(e){}return}if(!active){begin();return}if(state==='speaking'){stopSpeak();after();return}if(state==='standby'){mode='chat';setState('listening','Go ahead.');armIdle()}});
 function setVoice(on){VOICE=on;try{localStorage.setItem('jv_voice',on?'1':'0')}catch(e){}$('voice').setAttribute('aria-pressed',String(on));$('wake').hidden=!on;document.body.classList.toggle('textmode',!on);
   if(on){begin()}else{end('')}}
 $('voice').addEventListener('click',function(){setVoice(!VOICE)});
