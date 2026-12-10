@@ -69,7 +69,7 @@ export async function garminSummary(env: GarminEnv) {
   const [dailies, sleep, acts] = await Promise.all([
     settle(api(token, `/usersummary-service/v2/dailysummaries?startDate=${start}&endDate=${today}`), "daily"),
     settle(api(token, `/sleep-service/sleep/dailySleep?date=${today}`), "sleep"),
-    settle(api(token, `/activitylist-service/activities/search/activities?start=0&limit=8&startDate=${pacificDate(-30)}&endDate=${today}`), "acts"),
+    settle(api(token, `/activitylist-service/activities/search/activities?start=0&limit=100&startDate=${pacificDate(-35)}&endDate=${today}`), "acts"),
   ]);
   const dayList: any[] = Array.isArray(dailies) ? dailies : Array.isArray((dailies as any)?.dailySummaries) ? (dailies as any).dailySummaries : Array.isArray((dailies as any)?.summaries) ? (dailies as any).summaries : [];
   const days = dayList
@@ -87,20 +87,38 @@ export async function garminSummary(env: GarminEnv) {
   const secs = pick(sl, ["sleepTimeSeconds", "durationInSeconds"]);
   const score = pick(sl, ["sleepScores"])?.overall?.value ?? pick(sl, ["sleepScore", "overallScore"]);
   const actList: any[] = Array.isArray(acts) ? acts : Array.isArray((acts as any)?.activities) ? (acts as any).activities : [];
-  const activities = actList.slice(0, 8).map((a) => ({
+  const isRun = (a: any) => /run/i.test(String(pick(a?.activityType, ["typeKey"]) || pick(a, ["activityType"]) || ""));
+  const dateOf = (a: any) => String(pick(a, ["startTimeLocal", "startTimeGMT", "startTime"]) || "").slice(0, 10);
+  const dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7; // Monday = 0
+  const weekStart = pacificDate(-dow);
+  const monthStart = today.slice(0, 8) + "01";
+  const sumMiles = (from: string) => round(actList.filter((a) => isRun(a) && dateOf(a) >= from).reduce((t, a) => t + (Number(pick(a, ["distance"])) || 0) / 1609.344, 0), 1);
+  const run_miles = { week: sumMiles(weekStart), month: sumMiles(monthStart), last7: sumMiles(pacificDate(-6)), runs_this_week: actList.filter((a) => isRun(a) && dateOf(a) >= weekStart).length, longest_month: round(Math.max(0, ...actList.filter((a) => isRun(a) && dateOf(a) >= monthStart).map((a) => (Number(pick(a, ["distance"])) || 0) / 1609.344)), 1) };
+  const activities = actList.filter(isRun).slice(0, 8).map((a) => ({
     name: pick(a, ["activityName", "name"]),
     type: pick(a?.activityType, ["typeKey"]) || pick(a, ["activityType"]),
     start: pick(a, ["startTimeLocal", "startTimeGMT", "startTime"]),
     miles: round((pick(a, ["distance"]) || 0) / 1609.344, 2),
     minutes: round((pick(a, ["duration", "elapsedDuration"]) || 0) / 60),
     avg_hr: round(pick(a, ["averageHR", "averageHeartRate"])),
+    vo2: round(pick(a, ["vO2MaxValue", "vo2MaxValue"]), 1),
+    aerobic_te: round(pick(a, ["aerobicTrainingEffect"]), 1),
+    anaerobic_te: round(pick(a, ["anaerobicTrainingEffect"]), 1),
+    cadence: round(pick(a, ["averageRunningCadenceInStepsPerMinute", "averageRunCadence"])),
     calories: round(pick(a, ["calories"])),
   }));
+  const maxmet: any = await settle(api(token, `/metrics-service/metrics/maxmet/latest/${today}`), "maxmet");
+  const mm: any = Array.isArray(maxmet) ? maxmet[0] : maxmet;
+  const vo2FromMetrics = round(pick(mm?.generic, ["vo2MaxPreciseValue", "vo2MaxValue"]), 1);
+  const vo2FromRuns = (actList.filter(isRun).map((a) => round(pick(a, ["vO2MaxValue", "vo2MaxValue"]), 1)).find((v) => v != null) as number | null) ?? null;
+  const scores = { vo2max: vo2FromMetrics ?? vo2FromRuns, last_aerobic_te: activities[0]?.aerobic_te ?? null, last_anaerobic_te: activities[0]?.anaerobic_te ?? null };
   return {
     connected: true,
+    scores,
     today: days.find((d) => d.date === today) || days[days.length - 1] || null,
     days,
     sleep: { hours: secs ? round(secs / 3600, 1) : null, score: round(score) },
+    run_miles,
     activities,
     errors,
   };
