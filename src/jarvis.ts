@@ -10,7 +10,7 @@
 
 import { ouraSummary } from "./oura";
 import { randomId } from "./crypto";
-import { PlaidError, getAccounts, getCreditCards, getRecurring, getTransactions } from "./plaid";
+import { PlaidError, getAccounts, getCreditCards, getRecurring, getTransactions, refreshBanks } from "./plaid";
 import { APP_HTML } from "./jarvis-ui";
 import { ICON_180, ICON_192, ICON_512 } from "./icons";
 import { CHAKRA_500, CHAKRA_600 } from "./fonts";
@@ -993,6 +993,11 @@ export async function runChief(env: JarvisEnv) {
   const jobs: [string, boolean][] = [["briefing", due("06:44")], ["monday", due("07:15", [1])], ["spending", due("20:47")]];
   let posted = false;
   for (const [kind, go] of jobs) if (go && (await cosOnce(env, kind + ":" + today))) { const r = await runReport(env, kind).catch(() => null); if (r?.ok) posted = true; }
+  // Daily bank refresh: ask Plaid to pull fresh balances and card data, then drop the cached copy.
+  if (due("05:30") && (await cosOnce(env, "bankrefresh:" + today))) {
+    await refreshBanks(env as any).catch(() => null);
+    await env.PLAID_KV.delete("app:cache:money").catch(() => null);
+  }
   if (due("17:45", [0]) && (await cosOnce(env, "cfo:" + today))) { const r = await runReport(env, "cfo").catch(() => null); if (r?.ok) posted = true; }
   // Serving check-ins: right after each serving shift ends.
   const sc = await schedule(env).catch(() => null);

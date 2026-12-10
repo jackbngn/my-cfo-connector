@@ -257,3 +257,11 @@ export async function getRecurring(env: PlaidEnv) {
       }));
   });
 }
+
+/** Asks Plaid to pull fresh balances and transactions from every linked bank. Safe to run daily; errors per bank are ignored. */
+export async function refreshBanks(env: PlaidEnv) {
+  return forEachItem(env, async (_item, token) => {
+    await plaidPost<any>(env, "/transactions/refresh", { access_token: token });
+    return true;
+  });
+}
