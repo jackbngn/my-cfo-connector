@@ -23,7 +23,7 @@ import {
   removeItem,
   spendingSummary,
 } from "./plaid";
-import { handleOura } from "./oura";
+import { handleOura, ouraSummary } from "./oura";
 import { doAction, estimateNote, handleJarvis, money as jarvisMoney, postReport, runChief, state as jarvisState } from "./jarvis";
 
 export interface Env {
@@ -161,6 +161,17 @@ function createServer() {
       annotations: readOnly,
     },
     async ({ query }) => run(() => usdaLookup(env, query)),
+  );
+
+  server.registerTool(
+    "oura_summary",
+    {
+      description:
+        "Jack's Oura Ring: last 7 days of sleep, readiness and activity scores, plus last night's hours, HRV, lowest heart rate, efficiency and deep/REM minutes. Read-only. Returns connected:false if Oura isn't linked yet.",
+      inputSchema: z.object({}),
+      annotations: readOnly,
+    },
+    async () => run(() => ouraSummary(env as any)),
   );
 
   // ---- Jarvis command center (Jack's own app data; bank data stays read-only) ----
