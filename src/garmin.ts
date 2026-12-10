@@ -72,7 +72,7 @@ export async function garminSummary(env: GarminEnv) {
   const [dailies, sleep, acts] = await Promise.all([
     settle(api(token, `/usersummary-service/v2/dailysummaries?startDate=${start}&endDate=${today}`), "daily"),
     settle(api(token, `/sleep-service/sleep/dailySleep?date=${today}`), "sleep"),
-    settle(api(token, `/activitylist-service/activities/search/activities?start=0&limit=100&startDate=${pacificDate(-35)}&endDate=${today}`), "acts"),
+    settle(api(token, `/activitylist-service/activities/search/activities?start=0&limit=100`), "acts"),
   ]);
   const dayList: any[] = Array.isArray(dailies) ? dailies : Array.isArray((dailies as any)?.dailySummaries) ? (dailies as any).dailySummaries : Array.isArray((dailies as any)?.summaries) ? (dailies as any).summaries : [];
   const days = dayList
@@ -110,9 +110,10 @@ export async function garminSummary(env: GarminEnv) {
     cadence: round(pick(a, ["averageRunningCadenceInStepsPerMinute", "averageRunCadence"])),
     calories: round(pick(a, ["calories"])),
   }));
-  const maxmet: any = await settle(api(token, `/metrics-service/metrics/maxmet/latest/${today}`), "maxmet");
-  const mm: any = Array.isArray(maxmet) ? maxmet[0] : maxmet;
-  const vo2FromMetrics = round(pick(mm?.generic, ["vo2MaxPreciseValue", "vo2MaxValue"]), 1);
+  const maxmet: any = await settle(api(token, `/metrics-service/metrics/maxmet/daily/${pacificDate(-90)}/${today}`), "maxmet");
+  const mmList: any[] = Array.isArray(maxmet) ? maxmet : maxmet ? [maxmet] : [];
+  const mm: any = mmList[mmList.length - 1];
+  const vo2FromMetrics = round(pick(mm?.generic ?? mm, ["vo2MaxPreciseValue", "vo2MaxValue", "vO2MaxValue"]), 1);
   const vo2FromRuns = (actList.filter(isRun).map((a) => round(pick(a, ["vO2MaxValue", "vo2MaxValue"]), 1)).find((v) => v != null) as number | null) ?? null;
   const scores = { vo2max: vo2FromMetrics ?? vo2FromRuns, last_aerobic_te: activities[0]?.aerobic_te ?? null, last_anaerobic_te: activities[0]?.anaerobic_te ?? null };
   return {
@@ -124,6 +125,6 @@ export async function garminSummary(env: GarminEnv) {
     run_miles,
     activities,
     errors,
-    debug: { fetched: actList.length, types: [...new Set(actList.map((a) => String(pick(a?.activityType, ["typeKey"]) || typeof a?.activityType === "string" ? a.activityType : "?")))].slice(0, 6), keys: actList[0] ? Object.keys(actList[0]).slice(0, 12) : [], acts_shape: Array.isArray(acts) ? "array" : typeof acts },
+    debug: { fetched: actList.length, types: [...new Set(actList.map((a) => String(pick(a?.activityType, ["typeKey"]) || typeof a?.activityType === "string" ? a.activityType : "?")))].slice(0, 6), maxmet_keys: mm ? Object.keys(mm).slice(0, 8) : [], keys: actList[0] ? Object.keys(actList[0]).slice(0, 12) : [], acts_shape: Array.isArray(acts) ? "array" : typeof acts },
   };
 }
