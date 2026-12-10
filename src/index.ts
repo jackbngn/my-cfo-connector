@@ -23,6 +23,7 @@ import {
   removeItem,
   spendingSummary,
 } from "./plaid";
+import { handleOura } from "./oura";
 import { doAction, estimateNote, handleJarvis, money as jarvisMoney, postReport, runChief, state as jarvisState } from "./jarvis";
 
 export interface Env {
@@ -38,6 +39,8 @@ export interface Env {
   USDA_KEY?: string;
   ANTHROPIC_API_KEY?: string;
   JARVIS_MODEL?: string;
+  OURA_CLIENT_ID?: string;
+  OURA_CLIENT_SECRET?: string;
 }
 
 // ---------------- MCP tools (all read-only) ----------------
@@ -474,6 +477,7 @@ const defaultHandler = {
     if (path === "/food") return handleShortcut(request, env, "food");
     if (path === "/spend") return handleShortcut(request, env, "spend");
     if (path === "/jarvis" || path.startsWith("/jarvis/")) return handleJarvis(request, env as any, path, { checkPassword, tooManyAttempts, usdaLookup });
+    if (path.startsWith("/oura/")) return handleOura(request, env as any, path, { checkPassword, tooManyAttempts });
     if (path === "/link" || path.startsWith("/link/")) return handleLink(request, env, path);
     if (path === "/") return page("My CFO connector", "<h1>My CFO connector</h1><p>Read-only bank data for Claude.</p><p><a href='/link'>Link or unlink banks</a></p>");
     return new Response("Not found", { status: 404 });

@@ -8,6 +8,7 @@
 // - POST /jarvis/chat       : one turn with Jarvis (Claude + tools)
 // Money is read-only: nothing here can pay, move money or change a bank account.
 
+import { ouraSummary } from "./oura";
 import { randomId } from "./crypto";
 import { PlaidError, getAccounts, getCreditCards, getRecurring, getTransactions } from "./plaid";
 import { APP_HTML } from "./jarvis-ui";
@@ -1087,6 +1088,9 @@ export async function handleJarvis(request: Request, env: JarvisEnv, path: strin
       }
       if (path === "/jarvis/api/push-key" && request.method === "GET") {
         return json({ key: env.VAPID_PUBLIC_KEY || "" });
+      }
+      if (path === "/jarvis/api/oura" && request.method === "GET") {
+        return json(await ouraSummary(env as any));
       }
       if (path === "/jarvis/api/money" && request.method === "GET") {
         return json(await money(env, new URL(request.url).searchParams.get("fresh") === "1"));
