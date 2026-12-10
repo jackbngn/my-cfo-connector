@@ -24,6 +24,7 @@ import {
   spendingSummary,
 } from "./plaid";
 import { handleOura, ouraSummary } from "./oura";
+import { garminSummary } from "./garmin";
 import { doAction, estimateNote, handleJarvis, money as jarvisMoney, postReport, runChief, state as jarvisState } from "./jarvis";
 
 export interface Env {
@@ -41,6 +42,7 @@ export interface Env {
   JARVIS_MODEL?: string;
   OURA_CLIENT_ID?: string;
   OURA_CLIENT_SECRET?: string;
+  GARMIN_API_KEY?: string;
 }
 
 // ---------------- MCP tools (all read-only) ----------------
@@ -172,6 +174,17 @@ function createServer() {
       annotations: readOnly,
     },
     async () => run(() => ouraSummary(env as any)),
+  );
+
+  server.registerTool(
+    "garmin_summary",
+    {
+      description:
+        "Jack's Garmin Connect data: last 7 days of steps, resting heart rate, body battery and stress, last night's sleep hours/score, and his 8 most recent activities (runs etc.). Read-only. Returns connected:false if the Garmin key isn't set up.",
+      inputSchema: z.object({}),
+      annotations: readOnly,
+    },
+    async () => run(() => garminSummary(env as any)),
   );
 
   // ---- Jarvis command center (Jack's own app data; bank data stays read-only) ----
