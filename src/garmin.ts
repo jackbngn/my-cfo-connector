@@ -13,7 +13,10 @@ let cached: { token: string; exp: number } | null = null;
 async function getToken(key: string): Promise<string> {
   if (cached && cached.exp > Date.now() + 60_000) return cached.token;
   const res = await fetch(TOKEN_URL, { method: "POST", headers: { Authorization: `ApiKey ${key}` } });
-  if (!res.ok) throw new Error(`Garmin token request failed (${res.status}). The key may have expired.`);
+  if (!res.ok) {
+    const body = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 120);
+    throw new Error(`Garmin token request failed (HTTP ${res.status}) ${body}`.trim());
+  }
   let text = (await res.text()).trim();
   if (text.startsWith("{")) {
     try {
