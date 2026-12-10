@@ -124,5 +124,6 @@ export async function garminSummary(env: GarminEnv) {
     run_miles,
     activities,
     errors,
+    debug: { fetched: actList.length, types: [...new Set(actList.map((a) => String(pick(a?.activityType, ["typeKey"]) || typeof a?.activityType === "string" ? a.activityType : "?")))].slice(0, 6), keys: actList[0] ? Object.keys(actList[0]).slice(0, 12) : [], acts_shape: Array.isArray(acts) ? "array" : typeof acts },
   };
 }
